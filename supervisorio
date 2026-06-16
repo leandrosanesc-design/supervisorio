@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>SANESC — SUPERVISÓRIO V1</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0B1120;--surf:#111827;--card:#131F33;--bdr:#1E2D45;
+  --blue:#2196F3;--blue-d:#1565C0;--blue-l:#64B5F6;
+  --cyan:#00BCD4;--green:#4CAF50;--yellow:#FFC107;
+  --red:#F44336;--orange:#FF9800;--muted:#5A7090;
+  --text:#E1EEFF;--text-s:#8BA4C0;
+  --ff:'Space Grotesk',sans-serif;--fm:'IBM Plex Mono',monospace;
+  --r:10px;--rs:6px;
+}
+html{font-size:14px}
+body{background:var(--bg);color:var(--text);font-family:var(--ff);min-height:100vh;overflow-x:hidden}
+button{cursor:pointer;font-family:var(--ff)}
+input,select{font-family:var(--ff);font-size:13px;color:var(--text);background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:8px 10px;outline:none;transition:border-color .15s}
+input:focus,select:focus{border-color:var(--blue)}
+select option{background:var(--surf);color:var(--text)}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px}
+.fl{display:block;font-size:10px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;margin-top:12px}
+
+/* ── HEADER ── */
+.hdr{background:var(--surf);border-bottom:1px solid var(--bdr);padding:0 18px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50}
+.hico{width:34px;height:34px;background:var(--blue-d);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.htx{font-size:14px;font-weight:600}
+.hsu{font-size:9px;color:var(--muted);font-family:var(--fm)}
+.hr{margin-left:auto;display:flex;align-items:center;gap:10px}
+.lchip{display:flex;align-items:center;gap:5px;background:rgba(76,175,80,.12);border:1px solid rgba(76,175,80,.3);border-radius:20px;padding:3px 10px;font-size:10px;font-weight:600;color:var(--green)}
+.lchip.offline{background:rgba(244,67,54,.12);border-color:rgba(244,67,54,.3);color:var(--red)}
+.lchip.sim{background:rgba(255,152,0,.12);border-color:rgba(255,152,0,.3);color:var(--orange)}
+.ldot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:bk 1.5s infinite}
+.lchip.offline .ldot{background:var(--red);animation:none}
+.lchip.sim .ldot{background:var(--orange);animation:none}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:.3}}
+.clk{font-family:var(--fm);font-size:11px;color:var(--muted)}
+
+/* ── TABS ── */
+.tabs{display:flex;background:var(--surf);border-bottom:1px solid var(--bdr);overflow-x:auto;position:sticky;top:52px;z-index:40}
+.tab{flex:0 0 auto;padding:10px 16px 9px;font-size:11px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;text-align:center;transition:all .15s}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tico{font-size:15px;display:block;margin-bottom:2px}
+
+/* ── WRAP ── */
+.wrap{padding:14px 16px;max-width:1100px;margin:0 auto}
+.pg{display:none}.pg.on{display:block}
+.slbl{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.ctit{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:12px}
+
+/* ── CR SELECTOR ── */
+.cr-sel{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+.cr-info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.ci{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px;text-align:center}
+.ci-val{font-family:var(--fm);font-size:18px;font-weight:500;margin-bottom:3px}
+.ci-sub{font-family:var(--fm);font-size:11px;color:var(--text-s);margin-bottom:2px}
+.ci-lbl{font-size:10px;color:var(--muted)}
+@media(max-width:640px){.cr-info{grid-template-columns:repeat(2,1fr)}}
+
+/* ── LAYOUT CENTRAL ── */
+.mid{display:grid;grid-template-columns:240px 1fr;gap:14px;margin-bottom:14px}
+.tank-panel{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tank{width:88px;height:170px;border:2.5px solid #1E3A5F;border-radius:8px;background:#081424;overflow:hidden;position:relative}
+.tw{position:absolute;bottom:0;left:0;width:100%;transition:height 1.1s ease,background .5s}
+.twv{position:absolute;top:-8px;left:0;width:200%;height:18px;animation:wv 2.5s linear infinite}
+@keyframes wv{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:18px;font-weight:500;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.nbar{height:9px;background:var(--surf);border-radius:20px;overflow:hidden;border:1px solid var(--bdr);width:100%}
+.nfill{height:100%;border-radius:20px;transition:width .7s,background .4s}
+.nlbl{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:3px;width:100%}
+.nlitros{font-family:var(--fm);font-size:10px;color:var(--cyan);margin-top:2px;width:100%;text-align:right}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.cg{background:rgba(76,175,80,.12);border:1px solid rgba(76,175,80,.3);color:var(--green)}
+.co{background:rgba(255,152,0,.12);border:1px solid rgba(255,152,0,.3);color:var(--orange)}
+.cr2{background:rgba(244,67,54,.12);border:1px solid rgba(244,67,54,.3);color:var(--red)}
+.cb{background:rgba(33,150,243,.12);border:1px solid rgba(33,150,243,.3);color:var(--blue)}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);cursor:pointer;width:100%}
+.plbl{font-size:12px;font-weight:500;flex:1}
+.sw{width:36px;height:20px;background:var(--bdr);border-radius:10px;position:relative;transition:background .25s;flex-shrink:0}
+.sw.on{background:var(--green)}
+.sw::after{content:'';width:14px;height:14px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:left .25s}
+.sw.on::after{left:19px}
+.tinfo{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.ti{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:8px 10px}
+.ti-l{font-size:10px;color:var(--muted);margin-bottom:2px}
+.ti-v{font-family:var(--fm);font-size:12px;font-weight:500}
+
+/* ── STATUS CONEXÃO ── */
+.conn-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--rs);font-size:11px;margin-bottom:12px;border:1px solid var(--bdr)}
+.conn-bar.online{background:rgba(76,175,80,.08);border-color:rgba(76,175,80,.3);color:var(--green)}
+.conn-bar.offline{background:rgba(244,67,54,.08);border-color:rgba(244,67,54,.3);color:var(--red)}
+.conn-bar.simulado{background:rgba(255,152,0,.08);border-color:rgba(255,152,0,.3);color:var(--orange)}
+.conn-bar.buscando{background:rgba(33,150,243,.08);border-color:rgba(33,150,243,.3);color:var(--blue-l)}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.conn-bar.online .cdot{background:var(--green)}
+.conn-bar.offline .cdot{background:var(--red)}
+.conn-bar.simulado .cdot{background:var(--orange)}
+.conn-bar.buscando .cdot{background:var(--blue-l);animation:bk 1s infinite}
+
+/* ── MÉTRICAS ── */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.mbox{background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:11px;text-align:center}
+.mval{font-size:20px;font-weight:600;font-family:var(--fm);line-height:1;margin-bottom:3px}
+.msub{font-family:var(--fm);font-size:10px;color:var(--text-s);margin-top:2px}
+.mlbl{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* ── CHART ── */
+.chcard{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.chdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.rtabs{display:flex;gap:3px}
+.rtab{padding:4px 9px;border-radius:5px;border:1px solid transparent;background:transparent;font-size:11px;color:var(--muted);cursor:pointer;font-family:var(--ff)}
+.rtab.active{background:var(--bdr);color:var(--text)}
+
+/* ── ALERTAS ── */
+.aitem{display:flex;align-items:flex-start;gap:9px;padding:9px 12px;border-radius:8px;border-left:3px solid;font-size:12px;margin-bottom:6px;line-height:1.4}
+.aitem.critical{background:rgba(244,67,54,.08);border-color:var(--red)}
+.aitem.warning{background:rgba(255,152,0,.08);border-color:var(--orange)}
+.aitem.info{background:rgba(33,150,243,.08);border-color:var(--blue)}
+.aitem.ok{background:rgba(76,175,80,.08);border-color:var(--green)}
+.ats{font-family:var(--fm);font-size:10px;color:var(--muted);margin-left:auto;padding-left:8px;white-space:nowrap}
+
+/* ── CR LIST ── */
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.ucard{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:12px 14px;cursor:pointer;transition:border-color .15s}
+.ucard:hover{border-color:var(--blue)}
+.uname{font-size:13px;font-weight:600;margin-bottom:3px}
+.umeta{font-size:11px;color:var(--muted);margin-bottom:8px}
+.ubar{height:7px;background:var(--surf);border-radius:10px;overflow:hidden;margin-bottom:6px;border:1px solid var(--bdr)}
+.ufill{height:100%;border-radius:10px;transition:width .5s}
+.ubot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);flex-wrap:wrap;gap:4px}
+
+/* ── LOG ── */
+.lentry{font-family:var(--fm);font-size:11px;padding:4px 0;border-bottom:1px solid var(--bdr);display:flex;gap:8px;line-height:1.4}
+.lts{color:var(--muted);min-width:72px;flex-shrink:0}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:18px;right:16px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:8px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.4);transform:translateY(60px);opacity:0;transition:all .25s;max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{border-color:var(--green);color:var(--green)}
+.toast.err{border-color:var(--red);color:var(--red)}
+.toast.warn{border-color:var(--orange);color:var(--orange)}
+
+/* ── ABA STATUS ── */
+.aba-box{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px;transition:border-color .3s,background .3s}
+.aba-box.ok{border-color:rgba(76,175,80,.5);background:rgba(76,175,80,.06)}
+.aba-box.err{border-color:rgba(244,67,54,.5);background:rgba(244,67,54,.06)}
+
+/* ── SETUP WIZARD ── */
+.step{display:flex;gap:12px;padding:12px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--surf);margin-bottom:8px}
+.step-n{width:26px;height:26px;border-radius:50%;background:var(--blue-d);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-n.done{background:var(--green)}
+.step-body{flex:1}
+.step-title{font-size:12px;font-weight:600;margin-bottom:4px}
+.step-desc{font-size:11px;color:var(--text-s);line-height:1.6}
+
+/* ── FORMULA / DEBUG ── */
+.formula{font-family:var(--fm);font-size:11px;line-height:1.9;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;margin-top:10px;overflow-x:auto;white-space:pre-wrap}
+.formula .v{color:var(--cyan)}
+.formula .r{color:var(--green)}
+.formula .o{color:var(--yellow)}
+
+footer{background:var(--surf);border-top:1px solid var(--bdr);padding:8px 18px;display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+@media(max-width:640px){.mid{grid-template-columns:1fr}.mgrid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<!-- ══════════════════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════════════════════ -->
+<div class="hdr">
+  <div class="hico">💧</div>
+  <div>
+    <div class="htx">SANESC — SUPERVISÓRIO V1</div>
+    <div class="hsu">TELEMETRIA DE RESERVATÓRIOS — NodeMCU ESP8266 + Google Sheets</div>
+  </div>
+  <div class="hr">
+    <div class="lchip" id="globalStatus"><div class="ldot"></div><span id="globalStatusTxt">AO VIVO</span></div>
+    <div class="clk" id="clk">--:--:--</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TABS
+════════════════════════════════════════════════════════════ -->
+<div class="tabs">
+  <div class="tab active" onclick="sp('monitor')"><span class="tico">📊</span>Monitor</div>
+  <div class="tab" onclick="sp('reservatorios')"><span class="tico">🛢️</span>Reservatórios</div>
+  <div class="tab" onclick="sp('macromedicao')"><span class="tico">🚰</span>Macromedição</div>
+  <div class="tab" onclick="sp('alertas')"><span class="tico">⚠️</span>Alertas</div>
+  <div class="tab" onclick="sp('historico')"><span class="tico">📈</span>Histórico</div>
+  <div class="tab" onclick="sp('planilha')"><span class="tico">📋</span>Planilha</div>
+  <div class="tab" onclick="sp('config')"><span class="tico">⚙️</span>Config</div>
+</div>
+
+<div class="wrap">
+
+<!-- ══════════════════════════════════════════════════════════
+     ABA: MONITOR
+════════════════════════════════════════════════════════════ -->
+<div id="pg-monitor" class="pg on">
+  <div class="cr-sel">
+    <label class="fl">Selecionar Reservatório — SANESC</label>
+    <select id="crSel" onchange="selCR()" style="width:100%;margin-top:4px">
+      <option value="">— Selecione um reservatório para monitorar —</option>
+      <optgroup label="CAIXAS DE UNIÃO">
+        <option>Caixa de União Boa Vista</option>
+        <option>Caixa de União Liberdade</option>
+        <option>Caixa de União Morada do Morro</option>
+      </optgroup>
+      <optgroup label="Aurora das Mansões"><option>Aurora das Mansões - Elevado</option></optgroup>
+      <optgroup label="Boa Esperança">
+        <option>Boa Esperança - Apoiado</option>
+        <option>Boa Esperança - Apoiado Tubular</option>
+        <option>Boa Esperança - Elevado</option>
+      </optgroup>
+      <optgroup label="Boa Vista">
+        <option>Boa Vista - Caixa Boa Esperança</option>
+        <option>Boa Vista - Caixa Top do Lago</option>
+        <option>Boa Vista - Taça Monte Cristo</option>
+        <option>Boa Vista - 10 Milhões</option>
+      </optgroup>
+      <optgroup label="Capri"><option>Capri - Apoiado 1</option><option>Capri - Apoiado 2</option></optgroup>
+      <optgroup label="Cidade Alpha"><option>Cidade Alpha - Apoiado Tubular</option></optgroup>
+      <optgroup label="Ecológico Araguaia"><option>Ecológico Araguaia - Apoiado</option><option>Ecológico Araguaia - Elevado</option></optgroup>
+      <optgroup label="Entre Lagos"><option>Entre Lagos - Apoiado</option><option>Entre Lagos - Elevado</option></optgroup>
+      <optgroup label="FGR"><option>FGR - Apoiado 1</option><option>FGR - Apoiado 2</option><option>FGR - Elevado 1</option><option>FGR - Elevado 2</option></optgroup>
+      <optgroup label="Flor do Ipê"><option>Flor do Ipê - Apoiado</option></optgroup>
+      <optgroup label="Galvão"><option>Galvão - Apoiado</option></optgroup>
+      <optgroup label="GO-020 Solaris"><option>GO-020 Solaris - Apoiado</option></optgroup>
+      <optgroup label="Jardim Ingá"><option>Jardim Ingá - Apoiado Tubular</option></optgroup>
+      <optgroup label="Laranjeiras"><option>Laranjeiras - Apoiado Tubular</option></optgroup>
+      <optgroup label="Lúcio Rosa">
+        <option>Lúcio Rosa - Apoiado 1</option><option>Lúcio Rosa - Apoiado 2</option>
+        <option>Lúcio Rosa - Apoiado 3</option><option>Lúcio Rosa - Apoiado 4</option>
+        <option>Lúcio Rosa - Apoiado 5</option><option>Lúcio Rosa - Elevado</option>
+        <option>Lúcio Rosa - Semi Enterrado</option>
+      </optgroup>
+      <optgroup label="Matinha">
+        <option>Matinha - Apoiada Grande</option><option>Matinha - Apoiada Pequena</option>
+        <option>Matinha Taças - Taça Grande</option><option>Matinha Taças - Taça Pequena</option>
+      </optgroup>
+      <optgroup label="Morada do Bosque"><option>Morada do Bosque - Apoiado</option><option>Morada do Bosque - Elevado</option></optgroup>
+      <optgroup label="Morada do Morro">
+        <option>Morada do Morro - Caixa Morada do Morro</option>
+        <option>Morada do Morro - Caixa Nova Goiânia</option>
+        <option>Morada do Morro - Caixa de Concreto</option>
+        <option>Morada do Morro - Charuto</option>
+      </optgroup>
+      <optgroup label="Morumbi"><option>Morumbi - Apoiado 1</option><option>Morumbi - Apoiado 2</option><option>Morumbi - Apoiado Tubular</option></optgroup>
+      <optgroup label="Oliveira"><option>Oliveira - Caixa Concreto</option><option>Oliveira - Caixa Metal Grande</option><option>Oliveira - Caixa Metal Pequena</option></optgroup>
+      <optgroup label="Paraíso I"><option>Paraíso I - Apoiado Tubular</option></optgroup>
+      <optgroup label="Paraíso II"><option>Paraíso II - Apoiado Tubular</option></optgroup>
+      <optgroup label="Polo Agroindustrial"><option>Polo Agroindustrial - Apoiado</option><option>Polo Agroindustrial - Elevado</option></optgroup>
+      <optgroup label="Porto Real"><option>Porto Real - Apoiado</option></optgroup>
+      <optgroup label="Quebec"><option>Quebec - Apoiado</option></optgroup>
+      <optgroup label="Ravena"><option>Ravena - Apoiado</option></optgroup>
+      <optgroup label="Residencial Buritis"><option>Residencial Buritis - Apoiado</option><option>Residencial Buritis - Elevado</option></optgroup>
+      <optgroup label="São Francisco">
+        <option>São Francisco - Apoiado 1</option><option>São Francisco - Apoiado 2</option>
+        <option>São Francisco - Apoiado 3</option><option>São Francisco - Elevado</option>
+      </optgroup>
+      <optgroup label="Solar Itália"><option>Solar Itália - Apoiado</option></optgroup>
+      <optgroup label="Top do Parque"><option>Top do Parque - Apoiado</option><option>Top do Parque - Elevado</option></optgroup>
+      <optgroup label="Trajano"><option>Trajano - Apoiado 1</option><option>Trajano - Apoiado 2</option></optgroup>
+      <optgroup label="Vale Verde"><option>Vale Verde - Apoiado Tubular</option></optgroup>
+      <optgroup label="Valéria"><option>Valéria - Caixa Nova</option><option>Valéria - Caixa Valéria</option></optgroup>
+      <optgroup label="Vila Toscana e Romana"><option>Vila Toscana e Romana - Apoiado</option><option>Vila Toscana e Romana - Elevado</option></optgroup>
+    </select>
+    <div class="cr-info">
+      <div class="ci"><div class="ci-val" id="ci-cap">—</div><div class="ci-sub" id="ci-cap-l">—</div><div class="ci-lbl">Capacidade (m³ / L)</div></div>
+      <div class="ci"><div class="ci-val" id="ci-vol">—</div><div class="ci-sub" id="ci-vol-l">—</div><div class="ci-lbl">Volume Atual (m³ / L)</div></div>
+      <div class="ci"><div class="ci-val" id="ci-pct">—</div><div class="ci-lbl">Nível %</div></div>
+      <div class="ci"><div class="ci-val" id="ci-dist">—</div><div class="ci-lbl">Distância Sensor (cm)</div></div>
+    </div>
+  </div>
+
+  <div id="painelPrincipal" style="display:none">
+    <div class="conn-bar buscando" id="connBar">
+      <div class="cdot"></div>
+      <span id="connTxt">⏳ Buscando dados no Google Sheets...</span>
+      <span style="margin-left:auto;font-family:var(--fm);font-size:10px" id="connLatency"></span>
+    </div>
+
+    <div class="mid">
+      <!-- tanque -->
+      <div class="tank-panel">
+        <div class="slbl" style="align-self:flex-start;margin:0" id="tankNome">Reservatório</div>
+        <div class="tank">
+          <div class="tw" id="tw" style="height:0%">
+            <svg class="twv" viewBox="0 0 200 18" preserveAspectRatio="none">
+              <path d="M0,9 C25,1 50,17 75,9 C100,1 125,17 150,9 C175,1 200,17 200,9 L200,18 L0,18Z" fill="rgba(255,255,255,.25)"/>
+            </svg>
+          </div>
+          <div class="tp" id="tp" style="color:#fff">—</div>
+        </div>
+        <div style="width:100%">
+          <div class="nbar"><div class="nfill" id="nfill" style="width:0%"></div></div>
+          <div class="nlbl"><span id="ndesc">—</span><span id="npct" style="font-family:var(--fm)"></span></div>
+          <div class="nlitros" id="nlitros">—</div>
+        </div>
+        <div><span id="schip" class="chip cb">Aguardando</span></div>
+        <div class="tinfo" id="tinfo"></div>
+        <div class="prow" onclick="toggleBomba()">
+          <span id="pico" style="font-size:15px">⚙️</span>
+          <span class="plbl" id="plbl">Bomba</span>
+          <div class="sw" id="psw"></div>
+        </div>
+      </div>
+
+      <!-- métricas + chart -->
+      <div>
+        <div class="mgrid">
+          <div class="mbox">
+            <div class="mval" id="mv-n" style="color:var(--cyan)">—</div>
+            <div class="mlbl">Nível (m)</div>
+          </div>
+          <div class="mbox">
+            <div class="mval" id="mv-v" style="color:var(--blue-l)">—</div>
+            <div class="msub" id="mv-vl">—</div>
+            <div class="mlbl">Volume (m³ / L)</div>
+          </div>
+          <div class="mbox">
+            <div class="mval" id="mv-t" style="color:var(--green)">—</div>
+            <div class="mlbl">Distância (cm)</div>
+          </div>
+          <div class="mbox">
+            <div class="mval" id="mv-r" style="color:var(--muted)">—</div>
+            <div class="mlbl">Wi-Fi dBm</div>
+          </div>
+        </div>
+        <div class="chcard">
+          <div class="chdr">
+            <span class="slbl" style="margin:0">Histórico de Nível</span>
+            <div class="rtabs">
+              <button class="rtab active" onclick="setR('1h',this)">1h</button>
+              <button class="rtab" onclick="setR('6h',this)">6h</button>
+              <button class="rtab" onclick="setR('24h',this)">24h</button>
+            </div>
+          </div>
+          <div style="position:relative;width:100%;height:170px"><canvas id="nc"></canvas></div>
+        </div>
+
+        <!-- DERIVAÇÃO DO CÁLCULO -->
+        <div class="chcard">
+          <div class="slbl" style="margin-bottom:6px">📐 Cálculo a partir da distância do sensor</div>
+          <div class="formula" id="formula">—</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
+          <div class="mbox" style="text-align:left;padding:10px 12px"><div class="mlbl">IP NodeMCU</div><div style="font-family:var(--fm);font-size:12px;margin-top:3px;color:var(--blue-l)" id="dv-ip">—</div></div>
+          <div class="mbox" style="text-align:left;padding:10px 12px"><div class="mlbl">Sensor</div><div id="dv-sensor" style="font-size:12px;margin-top:3px;color:var(--green)">● AJ-SR04M</div></div>
+          <div class="mbox" style="text-align:left;padding:10px 12px"><div class="mlbl">Última leitura</div><div style="font-family:var(--fm);font-size:12px;margin-top:3px" id="dv-ts">—</div></div>
+          <div class="mbox" style="text-align:left;padding:10px 12px"><div class="mlbl">Uptime NodeMCU</div><div style="font-family:var(--fm);font-size:12px;margin-top:3px" id="dv-up">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ctit">⚠️ Status do Reservatório</div>
+      <div id="alUnit"></div>
+    </div>
+    <div class="card">
+      <div class="ctit">📋 Log Operacional</div>
+      <div id="logEl" style="max-height:140px;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <div id="semSel" style="text-align:center;padding:40px 20px;color:var(--muted)">
+    <div style="font-size:48px;margin-bottom:10px">🛢️</div>
+    <div style="font-size:14px;color:var(--text-s)">Selecione um reservatório acima para iniciar o monitoramento</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ABA: RESERVATÓRIOS
+════════════════════════════════════════════════════════════ -->
+<div id="pg-reservatorios" class="pg">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <div class="slbl" style="margin:0">Todos os Reservatórios SANESC</div>
+    <button onclick="atualizarTodos()" style="background:rgba(33,150,243,.1);border:1px solid var(--bdr);color:var(--blue-l);padding:5px 12px;border-radius:var(--rs);font-size:11px">↻ Atualizar todos</button>
+  </div>
+  <div class="ugrid" id="ugrid"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ABA: MACROMEDIÇÃO (ETAs)
+════════════════════════════════════════════════════════════ -->
+<div id="pg-macromedicao" class="pg">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+    <div>
+      <div class="slbl" style="margin:0">Macromedição — Água Tratada (ETAs)</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Vazão, volume totalizado e pressão na chegada de cada ETA</div>
+    </div>
+    <button onclick="atualizarMacros()" style="background:rgba(33,150,243,.1);border:1px solid var(--bdr);color:var(--blue-l);padding:5px 12px;border-radius:var(--rs);font-size:11px">↻ Atualizar todos</button>
+  </div>
+
+  <!-- Totais consolidados -->
+  <div class="mgrid" style="margin-bottom:14px">
+    <div class="mbox">
+      <div class="mval" id="mac-tot-vazao" style="color:var(--cyan)">—</div>
+      <div class="mlbl">Vazão total (m³/h)</div>
+    </div>
+    <div class="mbox">
+      <div class="mval" id="mac-tot-dia" style="color:var(--blue-l)">—</div>
+      <div class="msub" id="mac-tot-dia-l">—</div>
+      <div class="mlbl">Produzido hoje (m³ / L)</div>
+    </div>
+    <div class="mbox">
+      <div class="mval" id="mac-tot-acum" style="color:var(--green)">—</div>
+      <div class="msub" id="mac-tot-acum-l">—</div>
+      <div class="mlbl">Totalizador geral (m³ / L)</div>
+    </div>
+    <div class="mbox">
+      <div class="mval" id="mac-tot-online" style="color:var(--text-s)">—</div>
+      <div class="mlbl">Pontos online</div>
+    </div>
+  </div>
+
+  <div class="ugrid" id="macgrid"></div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="ctit">📐 Cálculo do volume diário</div>
+    <div class="formula">
+<span class="o"># A cada leitura o NodeMCU envia o totalizador acumulado do hidrômetro:</span>
+volume_total_m3  <span class="o">→</span> valor bruto do medidor (nunca decresce)
+
+<span class="o"># O painel guarda o totalizador no início do dia (00h) e calcula:</span>
+volume_dia_m3 = volume_total_m3 − volume_total_inicio_dia_m3
+
+<span class="o"># Vazão instantânea (m³/h) e pressão (bar) vêm prontas do medidor/transmissor.</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ABA: ALERTAS
+════════════════════════════════════════════════════════════ -->
+<div id="pg-alertas" class="pg">
+  <div class="slbl">Central de Alertas</div>
+  <div id="fullAlerts"></div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     ABA: HISTÓRICO
+════════════════════════════════════════════════════════════ -->
+<div id="pg-historico" class="pg">
+  <div class="chcard">
+    <div class="chdr">
+      <span class="slbl" style="margin:0">Histórico Comparativo</span>
+      <div class="rtabs">
+        <button class="rtab active" onclick="setRF(this)">24h</button>
+        <button class="rtab" onclick="setRF(this)">7d</button>
+      </div>
+    </div>
+    <div style="position:relative;width:100%;height:280px"><canvas id="fc"></canvas></div>
+  </div>
+  <div style="text-align:right;margin-top:6px">
+    <button onclick="expCSV()" style="background:var(--card);border:1px solid var(--bdr);color:var(--text-s);padding:8px 14px;border-radius:var(--rs);font-size:11px">⬇ Exportar CSV</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ABA: PLANILHA
+════════════════════════════════════════════════════════════ -->
+<div id="pg-planilha" class="pg">
+  <div class="slbl">Gerenciamento da Planilha Google Sheets</div>
+
+  <!-- WIZARD DE CONFIGURAÇÃO -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="ctit">🚀 Primeiros passos — Como configurar</div>
+    <div class="step">
+      <div class="step-n done" id="sn1">1</div>
+      <div class="step-body">
+        <div class="step-title">Criar projeto no Google Apps Script</div>
+        <div class="step-desc">
+          Acesse <a href="https://script.google.com" target="_blank" style="color:var(--blue-l)">script.google.com</a> → Novo projeto → Cole o Code.gs e crie o arquivo index (HTML).
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n" id="sn2">2</div>
+      <div class="step-body">
+        <div class="step-title">Implantar como Web App</div>
+        <div class="step-desc">
+          Implantar → Nova implantação → Tipo: <b>Aplicativo da Web</b> → Executar como: <b>Eu</b> → Acesso: <b>Qualquer pessoa</b> → Copie a URL gerada.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n" id="sn3">3</div>
+      <div class="step-body">
+        <div class="step-title">Colar a URL aqui e salvar</div>
+        <div class="step-desc">
+          Cole a URL do Web App no campo abaixo e clique em 💾 Salvar URL. A URL fica salva nesta sessão.
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="url-input" type="text" placeholder="https://script.google.com/macros/s/..." style="flex:1;font-family:var(--fm);font-size:11px">
+          <button onclick="salvarURL()" style="background:var(--blue-d);color:#fff;border:none;border-radius:var(--rs);padding:8px 14px;font-size:12px;font-weight:600;white-space:nowrap">💾 Salvar URL</button>
+        </div>
+        <div id="url-fb" style="font-size:10px;color:var(--muted);margin-top:4px">URL atual: <span id="url-atual" style="color:var(--blue-l)">não configurada</span></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n" id="sn4">4</div>
+      <div class="step-body">
+        <div class="step-title">Criar e inicializar a planilha</div>
+        <div class="step-desc">Clique no botão abaixo para criar automaticamente as 3 abas na planilha vinculada ao seu Apps Script.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AÇÕES PRINCIPAIS -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="ctit">⚡ Ações</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+      <button onclick="criarPlanilha()" style="background:rgba(76,175,80,.15);border:1px solid rgba(76,175,80,.4);color:var(--green);padding:10px 16px;border-radius:var(--rs);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">
+        📊 Criar / Inicializar Planilha
+      </button>
+      <button onclick="verificarStatus()" style="background:rgba(33,150,243,.1);border:1px solid var(--bdr);color:var(--blue-l);padding:10px 16px;border-radius:var(--rs);font-size:13px;font-weight:600">
+        🔍 Verificar Status
+      </button>
+      <button onclick="testarSheets()" style="background:rgba(0,188,212,.1);border:1px solid rgba(0,188,212,.3);color:var(--cyan);padding:10px 16px;border-radius:var(--rs);font-size:13px;font-weight:600">
+        🔗 Testar Conexão
+      </button>
+      <button onclick="abrirDrive()" style="background:rgba(255,193,7,.1);border:1px solid rgba(255,193,7,.3);color:var(--yellow);padding:10px 16px;border-radius:var(--rs);font-size:13px;font-weight:600">
+        📂 Abrir Google Drive
+      </button>
+      <button onclick="carregarConfigsGoogleSheets()" style="background:transparent;border:1px solid var(--bdr);color:var(--text-s);padding:10px 16px;border-radius:var(--rs);font-size:13px">
+        ↻ Sincronizar Configs
+      </button>
+    </div>
+
+    <!-- RESULTADO DA AÇÃO -->
+    <div id="planilha-resultado" style="display:none;padding:12px;border-radius:var(--rs);margin-bottom:12px;font-size:12px;border:1px solid;line-height:1.7"></div>
+
+    <!-- STATUS DAS ABAS -->
+    <div class="ctit">📋 Status das Abas</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      <div class="aba-box" id="aba-leituras">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span id="ico-leituras" style="font-size:18px">⏳</span>
+          <div>
+            <div style="font-size:12px;font-weight:600">Leituras</div>
+            <div style="font-size:10px;color:var(--muted)">Histórico completo</div>
+          </div>
+        </div>
+        <div style="font-size:10px;color:var(--text-s)">14 colunas — uma linha por leitura do sensor</div>
+        <div id="cnt-leituras" style="font-family:var(--fm);font-size:11px;color:var(--muted);margin-top:4px"></div>
+      </div>
+      <div class="aba-box" id="aba-ultima">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span id="ico-ultima" style="font-size:18px">⏳</span>
+          <div>
+            <div style="font-size:12px;font-weight:600">UltimaLeitura</div>
+            <div style="font-size:10px;color:var(--muted)">Cache por reservatório</div>
+          </div>
+        </div>
+        <div style="font-size:10px;color:var(--text-s)">10 colunas — última leitura de cada CR</div>
+      </div>
+      <div class="aba-box" id="aba-configs">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span id="ico-configs" style="font-size:18px">⏳</span>
+          <div>
+            <div style="font-size:12px;font-weight:600">Configs</div>
+            <div style="font-size:10px;color:var(--muted)">Parâmetros dos NodeMCUs</div>
+          </div>
+        </div>
+        <div style="font-size:10px;color:var(--text-s)">12 colunas — IP, intervalo, dimensões físicas</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ESTRUTURA DAS COLUNAS -->
+  <div class="card">
+    <div class="ctit">📌 Estrutura da aba Leituras (somente distância bruta + telemetria)</div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:11px">
+        <thead>
+          <tr style="background:var(--blue-d)">
+            <th style="padding:6px 10px;text-align:left;font-weight:600;color:#fff;white-space:nowrap">#</th>
+            <th style="padding:6px 10px;text-align:left;font-weight:600;color:#fff;white-space:nowrap">Coluna</th>
+            <th style="padding:6px 10px;text-align:left;font-weight:600;color:#fff;white-space:nowrap">Descrição</th>
+            <th style="padding:6px 10px;text-align:left;font-weight:600;color:#fff;white-space:nowrap">Origem</th>
+          </tr>
+        </thead>
+        <tbody id="cols-table"></tbody>
+      </table>
+    </div>
+    <div class="formula" style="margin-top:10px">
+<span class="o"># Calculado no painel (NÃO fica salvo cru no NodeMCU):</span>
+nivel_cm   = (offset + altura_util_cm) − distancia_cm
+percentual = (nivel_cm / altura_util_cm) × 100
+volume_m3  = (percentual / 100) × capacidade_m3
+volume_L   = volume_m3 × 1000</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ABA: CONFIG
+════════════════════════════════════════════════════════════ -->
+<div id="pg-config" class="pg">
+  <div class="slbl">Configuração do NodeMCU</div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="ctit">📡 Modo de conexão</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      <div style="background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px">
+        <div style="font-size:11px;font-weight:600;color:var(--green);margin-bottom:6px">✅ Google Sheets (recomendado)</div>
+        <div style="font-size:11px;color:var(--text-s);line-height:1.7">O NodeMCU envia apenas <b>distancia_cm</b> + telemetria.<br>O painel calcula nível/volume/litros localmente.</div>
+      </div>
+      <div style="background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px">
+        <div style="font-size:11px;font-weight:600;color:var(--blue-l);margin-bottom:6px">🔌 IP local (mesma rede)</div>
+        <div style="font-family:var(--fm);font-size:10px;line-height:1.9;color:var(--text-s)">GET <span style="color:var(--cyan)">http://&lt;IP&gt;/nivel</span><br>Resposta JSON com <b>distancia_cm</b>,<br>wifi_dbm, sensor, uptime_s</div>
+      </div>
+      <div style="background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px">
+        <div style="font-size:11px;font-weight:600;color:var(--orange);margin-bottom:6px">⚠ CORS obrigatório no firmware</div>
+        <div style="font-family:var(--fm);font-size:10px;color:var(--text-s);line-height:1.7"><span style="color:var(--yellow)">server.sendHeader(<br>&nbsp;"Access-Control-Allow-Origin", "*");</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+    <div class="card">
+      <div class="ctit">🔌 Conexão de Rede</div>
+      <label class="fl">Reservatório vinculado</label>
+      <select id="cfg-cr" style="width:100%;margin-top:4px" onchange="preencheCfg()">
+        <option value="">— Selecione —</option>
+        <optgroup label="Lúcio Rosa">
+          <option>Lúcio Rosa - Apoiado 1</option><option>Lúcio Rosa - Apoiado 2</option>
+          <option>Lúcio Rosa - Apoiado 3</option><option>Lúcio Rosa - Apoiado 4</option>
+          <option>Lúcio Rosa - Apoiado 5</option><option>Lúcio Rosa - Elevado</option>
+          <option>Lúcio Rosa - Semi Enterrado</option>
+        </optgroup>
+        <optgroup label="São Francisco">
+          <option>São Francisco - Apoiado 1</option><option>São Francisco - Apoiado 2</option>
+          <option>São Francisco - Apoiado 3</option><option>São Francisco - Elevado</option>
+        </optgroup>
+        <optgroup label="Trajano"><option>Trajano - Apoiado 1</option><option>Trajano - Apoiado 2</option></optgroup>
+        <optgroup label="Morumbi"><option>Morumbi - Apoiado 1</option><option>Morumbi - Apoiado 2</option><option>Morumbi - Apoiado Tubular</option></optgroup>
+        <optgroup label="Outros — veja aba Monitor para lista completa">
+          <option>Boa Vista - Caixa Top do Lago</option>
+          <option>GO-020 Solaris - Apoiado</option>
+          <option>Quebec - Apoiado</option>
+          <option>Capri - Apoiado 1</option><option>Capri - Apoiado 2</option>
+          <option>Oliveira - Caixa Concreto</option>
+          <option>Matinha - Apoiada Grande</option><option>Matinha - Apoiada Pequena</option>
+        </optgroup>
+      </select>
+      <div id="cfg-preview" style="display:none;margin-top:8px;background:rgba(33,150,243,.08);border:1px solid var(--bdr);border-radius:var(--rs);padding:8px 10px;font-size:11px;color:var(--blue-l)"></div>
+      <label class="fl">IP do NodeMCU (opcional)</label>
+      <div style="display:flex;gap:6px;margin-top:4px">
+        <input id="cfg-ip" type="text" placeholder="192.168.1.x (opcional)" style="flex:1;font-family:var(--fm)" oninput="valIP(this)">
+        <button onclick="doPing()" style="background:rgba(33,150,243,.12);border:1px solid var(--bdr);color:var(--blue-l);padding:8px 10px;border-radius:var(--rs);font-size:12px;font-weight:600">📡 Testar</button>
+      </div>
+      <div id="ipfb" style="font-size:11px;margin-top:4px;color:var(--muted)">Sem IP: usa somente Google Sheets</div>
+      <div id="pingRes" style="display:none;margin-top:6px;padding:8px 10px;border-radius:var(--rs);font-size:12px;border:1px solid"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <div><label class="fl">Porta HTTP</label><input id="cfg-port" type="number" value="80" style="width:100%;margin-top:4px"></div>
+        <div><label class="fl">Protocolo</label><select id="cfg-proto" style="width:100%;margin-top:4px"><option>HTTP</option><option>HTTPS</option></select></div>
+      </div>
+      <label class="fl">Intervalo de leitura: <span id="intVal" style="color:var(--blue-l)">60s</span></label>
+      <input type="range" id="cfg-int" min="10" max="300" value="60" step="5" style="width:100%;margin-top:6px;accent-color:var(--blue)" oninput="document.getElementById('intVal').textContent=this.value+'s'">
+    </div>
+
+    <div class="card">
+      <div class="ctit">💧 Parâmetros Físicos</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label class="fl">Circunferência (m)</label><input id="cfg-circ" type="number" step="0.01" placeholder="Ex: 42.30" style="width:100%;margin-top:4px" oninput="calcCfg()"></div>
+        <div><label class="fl">Altura útil (m)</label><input id="cfg-alt" type="number" step="0.01" placeholder="Ex: 4.30" style="width:100%;margin-top:4px" oninput="calcCfg()"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label class="fl">Volume morto (m)</label><input id="cfg-vm" type="number" step="0.01" value="0" style="width:100%;margin-top:4px" oninput="calcCfg()"></div>
+        <div><label class="fl">Offset sensor (cm)</label><input id="cfg-off" type="number" value="5" step="0.5" style="width:100%;margin-top:4px" oninput="calcCfg()"></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin:-4px 0 10px;line-height:1.6">
+        ℹ️ <b>Offset</b> = distância do sensor até a água quando o reservatório está <b>100% cheio</b>.
+      </div>
+      <div id="vpc-box" style="display:none;background:rgba(0,188,212,.07);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px;margin-bottom:12px;text-align:center">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:3px">Capacidade calculada</div>
+        <div id="vpc-val" style="font-family:var(--fm);font-size:22px;font-weight:500;color:var(--cyan)">—</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px" id="vpc-sub">—</div>
+      </div>
+      <div class="ctit" style="margin-top:4px">🔔 Limiares de Alerta</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label class="fl" style="color:var(--orange)">Mínimo (%)</label><input id="cfg-min" type="number" value="20" style="width:100%;margin-top:4px;border-color:var(--orange)"></div>
+        <div><label class="fl" style="color:var(--red)">Crítico (%)</label><input id="cfg-crit" type="number" value="10" style="width:100%;margin-top:4px;border-color:var(--red)"></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:6px">
+        <button onclick="salvarCfg()" style="flex:1;background:var(--green);color:#fff;border:none;border-radius:var(--rs);padding:10px;font-size:13px;font-weight:600">💾 Salvar e Conectar</button>
+        <button onclick="resetCfg()" style="background:transparent;border:1px solid var(--bdr);color:var(--text-s);border-radius:var(--rs);padding:10px 14px;font-size:12px">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIGURAÇÃO DOS MACROMEDIDORES -->
+  <div class="card" style="margin-top:14px">
+    <div class="ctit">🚰 Macromedidores das ETAs</div>
+    <div style="font-size:11px;color:var(--text-s);margin-bottom:12px;line-height:1.6">
+      Cada ponto de macromedição tem seu próprio NodeMCU/transmissor, enviando <b>vazão (m³/h)</b>,
+      <b>totalizador acumulado (m³)</b> e <b>pressão (bar)</b>. Adicione novos pontos conforme necessário.
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+      <div>
+        <label class="fl">Ponto de macromedição</label>
+        <select id="mac-cr" style="width:100%;margin-top:4px" onchange="preencheMacCfg()">
+          <option value="">— Selecione —</option>
+        </select>
+        <div id="mac-cfg-preview" style="display:none;margin-top:8px;background:rgba(0,188,212,.08);border:1px solid var(--bdr);border-radius:var(--rs);padding:8px 10px;font-size:11px;color:var(--cyan)"></div>
+
+        <label class="fl">IP do NodeMCU (opcional)</label>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <input id="mac-ip" type="text" placeholder="192.168.1.x (opcional)" style="flex:1;font-family:var(--fm)" oninput="valIP(this)">
+          <button onclick="doPingMac()" style="background:rgba(0,188,212,.12);border:1px solid var(--bdr);color:var(--cyan);padding:8px 10px;border-radius:var(--rs);font-size:12px;font-weight:600">📡 Testar</button>
+        </div>
+        <div id="mac-ipfb" style="font-size:11px;margin-top:4px;color:var(--muted)">Sem IP: usa somente Google Sheets</div>
+        <div id="mac-pingRes" style="display:none;margin-top:6px;padding:8px 10px;border-radius:var(--rs);font-size:12px;border:1px solid"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+          <div><label class="fl">Porta HTTP</label><input id="mac-port" type="number" value="80" style="width:100%;margin-top:4px"></div>
+          <div>
+            <label class="fl">Intervalo: <span id="macIntVal" style="color:var(--cyan)">60s</span></label>
+            <input type="range" id="mac-int" min="10" max="300" value="60" step="5" style="width:100%;margin-top:10px;accent-color:var(--cyan)" oninput="document.getElementById('macIntVal').textContent=this.value+'s'">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="fl">Adicionar novo ponto de macromedição</label>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <input id="mac-novo-nome" type="text" placeholder="Ex: ETA Capivara" style="flex:1">
+          <button onclick="adicionarMacro()" style="background:rgba(76,175,80,.15);border:1px solid rgba(76,175,80,.4);color:var(--green);padding:8px 12px;border-radius:var(--rs);font-size:12px;font-weight:600;white-space:nowrap">+ Adicionar</button>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Cria um novo ponto na lista acima, pronto para configurar IP e parâmetros.</div>
+
+        <div class="ctit" style="margin-top:16px">🔔 Limiares de Alerta (pressão)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div><label class="fl" style="color:var(--orange)">Pressão mínima (bar)</label><input id="mac-pmin" type="number" step="0.1" value="1.0" style="width:100%;margin-top:4px;border-color:var(--orange)"></div>
+          <div><label class="fl" style="color:var(--red)">Pressão crítica (bar)</label><input id="mac-pcrit" type="number" step="0.1" value="0.5" style="width:100%;margin-top:4px;border-color:var(--red)"></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:6px">
+          <button onclick="salvarMacCfg()" style="flex:1;background:var(--green);color:#fff;border:none;border-radius:var(--rs);padding:10px;font-size:13px;font-weight:600">💾 Salvar e Conectar</button>
+          <button onclick="removerMacro()" style="background:rgba(244,67,54,.1);border:1px solid rgba(244,67,54,.3);color:var(--red);border-radius:var(--rs);padding:10px 14px;font-size:12px">🗑 Remover</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<footer>
+  <span>SANESC — SUPERVISÓRIO V1 | NodeMCU ESP8266 + Google Sheets | Cálculo por distância do sensor</span>
+  <span id="fts">—</span>
+</footer>
+<div class="toast" id="toast"></div>
+<script>
+// ─────────────────────────────────────────────────────────────
+// ⚠️  CONFIGURAÇÃO — cole aqui a URL do seu Web App
+// ─────────────────────────────────────────────────────────────
+var GOOGLE_SHEETS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyBLVQYVqEkKnOHwPbT7zs4dU2Af-f6oOhdq3duxzV9Qy2kKOfAeoVBs7q6Dcjm3TmLAQ/exec';
+const GOOGLE_SHEETS_TOKEN    = 'SANESC_SUPERVISORIO_V1_2026';
+const INTERVALO_GRAVACAO_MS  = 60000;
+
+// ─────────────────────────────────────────────────────────────
+// MEMÓRIA DE SESSÃO
+// ─────────────────────────────────────────────────────────────
+const _mem = { cfg: {}, leituras: {}, ultimoCR: '' };
+
+// ─────────────────────────────────────────────────────────────
+// BASE DE DADOS DOS CRs
+// circ/alt/vm em metros | cap em m³ | offset_cm = distância sensor->água quando 100% cheio
+// ─────────────────────────────────────────────────────────────
+const DB = {
+  "Lúcio Rosa - Apoiado 1":          {circ:42.30,alt:4.30,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Lúcio Rosa - Apoiado 2":          {circ:42.30,alt:4.30,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Lúcio Rosa - Apoiado 3":          {circ:42.30,alt:4.30,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Lúcio Rosa - Apoiado 4":          {circ:42.30,alt:4.30,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Lúcio Rosa - Apoiado 5":          {circ:42.30,alt:4.30,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Capri - Apoiado 1":               {circ:45.00,alt:4.20,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Capri - Apoiado 2":               {circ:45.00,alt:4.20,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Boa Vista - Caixa Top do Lago":   {circ:64.90,alt:8.60,vm:0,offset:8,cap:3500,tipo:"Apoiado"},
+  "São Francisco - Apoiado 1":       {circ:44.20,alt:6.85,vm:0,offset:8,cap:1100,tipo:"Apoiado"},
+  "São Francisco - Apoiado 2":       {circ:44.20,alt:6.85,vm:0,offset:8,cap:1100,tipo:"Apoiado"},
+  "São Francisco - Apoiado 3":       {circ:44.20,alt:6.85,vm:0,offset:8,cap:1100,tipo:"Apoiado"},
+  "Trajano - Apoiado 1":             {circ:60.20,alt:5.30,vm:0.20,offset:6,cap:1500,tipo:"Apoiado"},
+  "Trajano - Apoiado 2":             {circ:60.20,alt:5.30,vm:0.20,offset:6,cap:1500,tipo:"Apoiado"},
+  "GO-020 Solaris - Apoiado":        {circ:82.30,alt:5.80,vm:0.10,offset:7,cap:3000,tipo:"Apoiado"},
+  "Morumbi - Apoiado Tubular":       {circ:9.50,alt:17.40,vm:0.60,offset:10,cap:150,tipo:"Apoiado (Tubular)"},
+  "Morumbi - Apoiado 1":             {circ:61.00,alt:7.20,vm:0.30,offset:7,cap:2000,tipo:"Apoiado"},
+  "Morumbi - Apoiado 2":             {circ:61.00,alt:7.20,vm:0.30,offset:7,cap:2000,tipo:"Apoiado"},
+  "Oliveira - Caixa Concreto":       {circ:26.17,alt:4.00,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Oliveira - Caixa Metal Pequena":  {circ:12.50,alt:4.20,vm:0,offset:5,cap:200,tipo:"Apoiado"},
+  "Oliveira - Caixa Metal Grande":   {circ:40.70,alt:3.50,vm:0.50,offset:5,cap:1000,tipo:"Apoiado"},
+  "Matinha - Apoiada Pequena":       {circ:40.36,alt:3.70,vm:0.30,offset:5,cap:500,tipo:"Apoiado"},
+  "Matinha - Apoiada Grande":        {circ:56.70,alt:5.40,vm:0.50,offset:5,cap:1000,tipo:"Apoiado"},
+  "Quebec - Apoiado":                {circ:null,alt:null,vm:0,offset:5,cap:3300,tipo:"Apoiado"},
+  "Caixa de União Boa Vista":        {circ:null,alt:null,vm:0,offset:5,cap:0,tipo:"Apoiado"},
+  "Caixa de União Liberdade":        {circ:null,alt:null,vm:0,offset:5,cap:0,tipo:"Apoiado"},
+  "Caixa de União Morada do Morro":  {circ:null,alt:null,vm:0,offset:5,cap:0,tipo:"Apoiado"},
+  "Aurora das Mansões - Elevado":    {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Boa Esperança - Apoiado":         {circ:null,alt:null,vm:0,offset:5,cap:200,tipo:"Apoiado"},
+  "Boa Esperança - Apoiado Tubular": {circ:null,alt:null,vm:0,offset:5,cap:100,tipo:"Apoiado (Tubular)"},
+  "Boa Esperança - Elevado":         {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Boa Vista - Caixa Boa Esperança": {circ:null,alt:null,vm:0,offset:5,cap:1500,tipo:"Apoiado"},
+  "Boa Vista - Taça Monte Cristo":   {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Boa Vista - 10 Milhões":          {circ:null,alt:null,vm:0,offset:5,cap:12000,tipo:"Apoiado"},
+  "Cidade Alpha - Apoiado Tubular":  {circ:null,alt:null,vm:0,offset:5,cap:1000,tipo:"Apoiado (Tubular)"},
+  "Ecológico Araguaia - Apoiado":    {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Ecológico Araguaia - Elevado":    {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Entre Lagos - Apoiado":           {circ:null,alt:null,vm:0,offset:5,cap:300,tipo:"Apoiado"},
+  "Entre Lagos - Elevado":           {circ:null,alt:null,vm:0,offset:5,cap:40,tipo:"Elevado"},
+  "FGR - Apoiado 1":                 {circ:null,alt:null,vm:0,offset:5,cap:1500,tipo:"Apoiado"},
+  "FGR - Apoiado 2":                 {circ:null,alt:null,vm:0,offset:5,cap:1500,tipo:"Apoiado"},
+  "FGR - Elevado 1":                 {circ:null,alt:null,vm:0,offset:5,cap:40,tipo:"Elevado"},
+  "FGR - Elevado 2":                 {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Flor do Ipê - Apoiado":           {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Galvão - Apoiado":                {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Jardim Ingá - Apoiado Tubular":   {circ:null,alt:null,vm:0,offset:5,cap:100,tipo:"Apoiado (Tubular)"},
+  "Laranjeiras - Apoiado Tubular":   {circ:null,alt:null,vm:0,offset:5,cap:100,tipo:"Apoiado (Tubular)"},
+  "Lúcio Rosa - Elevado":            {circ:null,alt:null,vm:0,offset:5,cap:80,tipo:"Elevado"},
+  "Lúcio Rosa - Semi Enterrado":     {circ:null,alt:null,vm:0,offset:5,cap:1200,tipo:"Semi Enterrado"},
+  "Matinha Taças - Taça Grande":     {circ:null,alt:null,vm:0,offset:5,cap:40,tipo:"Elevado"},
+  "Matinha Taças - Taça Pequena":    {circ:null,alt:null,vm:0,offset:5,cap:30,tipo:"Elevado"},
+  "Morada do Bosque - Apoiado":      {circ:null,alt:null,vm:0,offset:5,cap:300,tipo:"Apoiado"},
+  "Morada do Bosque - Elevado":      {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Morada do Morro - Caixa Morada do Morro":{circ:null,alt:null,vm:0,offset:5,cap:1500,tipo:"Apoiado"},
+  "Morada do Morro - Caixa Nova Goiânia":   {circ:null,alt:null,vm:0,offset:5,cap:200,tipo:"Apoiado"},
+  "Morada do Morro - Caixa de Concreto":    {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Morada do Morro - Charuto":       {circ:null,alt:null,vm:0,offset:5,cap:300,tipo:"Apoiado (Tubular)"},
+  "Paraíso I - Apoiado Tubular":     {circ:null,alt:null,vm:0,offset:5,cap:200,tipo:"Apoiado (Tubular)"},
+  "Paraíso II - Apoiado Tubular":    {circ:null,alt:null,vm:0,offset:5,cap:200,tipo:"Apoiado (Tubular)"},
+  "Polo Agroindustrial - Apoiado":   {circ:null,alt:null,vm:0,offset:5,cap:1000,tipo:"Apoiado"},
+  "Polo Agroindustrial - Elevado":   {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Porto Real - Apoiado":            {circ:null,alt:null,vm:0,offset:5,cap:800,tipo:"Apoiado"},
+  "Ravena - Apoiado":                {circ:null,alt:null,vm:0,offset:5,cap:750,tipo:"Apoiado"},
+  "Residencial Buritis - Apoiado":   {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Residencial Buritis - Elevado":   {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "São Francisco - Elevado":         {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Elevado"},
+  "Solar Itália - Apoiado":          {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Top do Parque - Apoiado":         {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Top do Parque - Elevado":         {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+  "Vale Verde - Apoiado Tubular":    {circ:null,alt:null,vm:0,offset:5,cap:100,tipo:"Apoiado (Tubular)"},
+  "Valéria - Caixa Nova":            {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Valéria - Caixa Valéria":         {circ:null,alt:null,vm:0,offset:5,cap:500,tipo:"Apoiado"},
+  "Vila Toscana e Romana - Apoiado": {circ:null,alt:null,vm:0,offset:5,cap:200,tipo:"Apoiado"},
+  "Vila Toscana e Romana - Elevado": {circ:null,alt:null,vm:0,offset:5,cap:50,tipo:"Elevado"},
+};
+
+function calcArea(c){ return c ? (c*c)/(4*Math.PI) : null; }
+
+// ─────────────────────────────────────────────────────────────
+// CÁLCULO DE NÍVEL/PERCENTUAL/VOLUME A PARTIR DA DISTÂNCIA
+// ─────────────────────────────────────────────────────────────
+function calcularNivelDoSensor(nome, distancia_cm) {
+  const d   = DB[nome] || {};
+  const cfg = cfgSalva[nome] || {};
+  const offset = num(cfg.offset, num(d.offset, 5));
+  const circ   = num(cfg.circ, d.circ);
+  const alt    = num(cfg.alt,  d.alt);
+  const vm     = num(cfg.vm,   d.vm) || 0;
+
+  if (!circ || !alt || distancia_cm == null) return null;
+
+  const alturaUtilCm = (alt - vm) * 100;        // coluna útil de água em cm
+  const distVazio    = offset + alturaUtilCm;   // distância quando vazio
+
+  let nivelCm = distVazio - distancia_cm;
+  nivelCm = Math.max(0, Math.min(alturaUtilCm, nivelCm));
+
+  const percentual = alturaUtilCm > 0 ? (nivelCm / alturaUtilCm) * 100 : 0;
+  const area    = calcArea(circ);
+  const capCalc = area * (alturaUtilCm / 100);
+  const cap     = d.cap || capCalc || 0;
+  const volume_m3 = (percentual / 100) * cap;
+
+  return {
+    nivel_cm: nivelCm, nivel_m: nivelCm/100, percentual,
+    volume_m3, area, alturaUtilCm, distVazio, offset, cap
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+// ESTADO
+// ─────────────────────────────────────────────────────────────
+const estado = {};
+Object.keys(DB).forEach(k => {
+  estado[k] = {p:0,v:0,ip:'—',online:false,modoReal:false,semDados:true};
+});
+
+let crAtual=null, bomba=false, nc, fc, logs=[];
+let pollingTimer=null;
+let ultimaGravacaoSheets={};
+let cfgSalva={};
+
+// ─────────────────────────────────────────────────────────────
+// MACROMEDIÇÃO — ETAs (água tratada)
+// Cada ponto: vazão (m³/h), totalizador acumulado (m³), pressão (bar)
+// ─────────────────────────────────────────────────────────────
+const MACROS = {
+  "ETA Dois Irmãos": {ip:null, port:80, intervalo:60, pmin:1.0, pcrit:0.5},
+  "ETA Sozinha":     {ip:null, port:80, intervalo:60, pmin:1.0, pcrit:0.5},
+  "ETA Engopa":      {ip:null, port:80, intervalo:60, pmin:1.0, pcrit:0.5},
+};
+
+const macEstado = {};
+Object.keys(MACROS).forEach(k => {
+  macEstado[k] = {
+    vazao:null, totalizador:null, pressao:null,
+    totalInicioDia:null, volumeDia:null, diaRef:null,
+    online:false, modoReal:false, semDados:true,
+    ip:'—', ultimaLeitura:null
+  };
+});
+let ultimaGravacaoSheetsMac = {};
+let macAtual = '';
+
+// ─────────────────────────────────────────────────────────────
+// JSONP
+// ─────────────────────────────────────────────────────────────
+function carregarJSONP(url, timeout=8000) {
+  return new Promise((res, rej) => {
+    const cb  = '__sjsonp_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
+    const sep = url.includes('?') ? '&' : '?';
+    const sc  = document.createElement('script');
+    let done  = false;
+    function limpar(){
+      if(done)return; done=true;
+      clearTimeout(tid);
+      try{delete window[cb]}catch(e){window[cb]=undefined}
+      if(sc.parentNode) sc.parentNode.removeChild(sc);
+    }
+    window[cb] = d => { limpar(); res(d); };
+    sc.onerror = () => { limpar(); rej(new Error('falha JSONP')); };
+    const tid  = setTimeout(() => { limpar(); rej(new Error('timeout JSONP')); }, timeout);
+    sc.src = url + sep + 'callback=' + encodeURIComponent(cb) + '&_=' + Date.now();
+    document.head.appendChild(sc);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// GOOGLE SHEETS — LEITURA (busca distancia_cm e calcula localmente)
+// ─────────────────────────────────────────────────────────────
+async function fetchGoogleSheetsLatest(nome) {
+  if (!GOOGLE_SHEETS_WEBAPP_URL || !nome) return null;
+  const url = GOOGLE_SHEETS_WEBAPP_URL + '?action=latest&reservatorio=' + encodeURIComponent(nome);
+  const t0  = Date.now();
+  try {
+    const pkg  = await carregarJSONP(url, 10000);
+    if (!pkg.ok) throw new Error(pkg.erro || 'sem leitura');
+    const data = pkg.leitura || pkg.data || pkg;
+    const lat  = Date.now() - t0;
+
+    const distancia_cm = num(data.distancia_cm ?? data['Distância (cm)'], null);
+    if (distancia_cm === null) throw new Error('sem distancia_cm');
+
+    const calc = calcularNivelDoSensor(nome, distancia_cm);
+    if (!calc) throw new Error('dados físicos não cadastrados (circ/alt) — configure na aba Config');
+
+    const pL  = Math.max(0, Math.min(100, Math.round(calc.percentual)));
+    const vol = +calc.volume_m3.toFixed(2);
+
+    Object.assign(estado[nome], {
+      p:pL, v:vol, online:true, modoReal:true,
+      ip:          data.ip || data['IP NodeMCU'] || 'Google Sheets',
+      distancia:   distancia_cm,
+      nivelCm:     +calc.nivel_cm.toFixed(1),
+      wifiDbm:     num(data.wifi_dbm ?? data['Wi-Fi (dBm)']),
+      uptimeS:     num(data.uptime_s ?? data['Uptime NodeMCU (s)']),
+      latencia:    lat,
+      sensor:      data.sensor || 'AJ-SR04M',
+      leiturasValidas: num(data.leituras_validas ?? data['Leituras válidas']),
+      ultimaLeitura: data.data_hora ? new Date(data.data_hora) : new Date(),
+      calc, semDados:false
+    });
+    _mem.leituras[nome] = {...estado[nome]};
+    return {ok:true, lat, fonte:'sheets'};
+  } catch(err) {
+    if (estado[nome]) estado[nome].online = false;
+    return {ok:false, err:err.message, fonte:'sheets'};
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// GOOGLE SHEETS — ESCRITA (envia distância bruta + valores calculados)
+// ─────────────────────────────────────────────────────────────
+async function enviarLeituraGoogleSheets(nome, data, lat) {
+  if (!GOOGLE_SHEETS_WEBAPP_URL) return;
+  const agora = Date.now();
+  if (ultimaGravacaoSheets[nome] && (agora - ultimaGravacaoSheets[nome]) < INTERVALO_GRAVACAO_MS) return;
+  ultimaGravacaoSheets[nome] = agora;
+  const d = DB[nome] || {}, e = estado[nome] || {};
+  const payload = {
+    token: GOOGLE_SHEETS_TOKEN, origem: 'SANESC-SUPERVISÓRIO V1',
+    reservatorio: nome, tipo: d.tipo||'', capacidade_m3: d.cap||0,
+    ip: e.ip||'', distancia_cm: num(data.distancia_cm ?? e.distancia),
+    nivel_cm: num(e.nivelCm), nivel_m: e.nivelCm!=null ? +(e.nivelCm/100).toFixed(3) : null,
+    percentual: num(e.p), volume_m3: num(e.v), volume_l: e.v!=null ? Math.round(e.v*1000) : null,
+    wifi_dbm: num(data.wifi_dbm ?? e.wifiDbm), valida: true,
+    leituras_validas: num(data.leituras_validas ?? e.leiturasValidas),
+    latencia_ms: num(lat), uptime_s: num(data.uptime_s ?? e.uptimeS),
+    sensor: data.sensor || e.sensor || 'AJ-SR04M'
+  };
+  try {
+    await fetch(GOOGLE_SHEETS_WEBAPP_URL, {
+      method:'POST', mode:'no-cors', cache:'no-store',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    });
+  } catch(e) { console.warn('enviarSheets:', e); }
+}
+
+async function salvarCfgGoogleSheets(nome, cfg) {
+  if (!GOOGLE_SHEETS_WEBAPP_URL || !nome || !cfg) return;
+  const payload = {
+    action:'save_config', token:GOOGLE_SHEETS_TOKEN, reservatorio:nome,
+    tipo: DB[nome]?.tipo||'', capacidade_m3: DB[nome]?.cap||cfg.cap||0,
+    circ:cfg.circ, alt:cfg.alt, vm:cfg.vm, offset:cfg.offset,
+    ip:cfg.ip||'', port:cfg.port||80, intervalo:cfg.intervalo||60,
+    modo: cfg.ip?'local':'sheets'
+  };
+  try {
+    await fetch(GOOGLE_SHEETS_WEBAPP_URL, {
+      method:'POST', mode:'no-cors', cache:'no-store',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    });
+    addLog('sheets', 'Configuração enviada: ' + nome);
+  } catch(e) { addLog('sheets', 'Falha ao salvar config: ' + e.message); }
+}
+
+async function carregarConfigsGoogleSheets() {
+  if (!GOOGLE_SHEETS_WEBAPP_URL) return;
+  try {
+    const pkg = await carregarJSONP(GOOGLE_SHEETS_WEBAPP_URL + '?action=configs', 10000);
+    if (!pkg.ok) throw new Error(pkg.erro || 'erro configs');
+    const configs = pkg.configs || {};
+    Object.keys(configs).forEach(nome => {
+      if (!DB[nome]) return;
+      cfgSalva[nome] = {...(cfgSalva[nome]||{}), ...configs[nome]};
+      _mem.cfg[nome] = {...cfgSalva[nome]};
+      aplicarCfgAoDB(nome, cfgSalva[nome]);
+      if (cfgSalva[nome].ip) estado[nome].ip = cfgSalva[nome].ip;
+    });
+    renderUgrid(); renderAlertas();
+    addLog('sheets', 'Configs carregadas do Google Sheets');
+    toast('Configs sincronizadas!', 'ok');
+  } catch(err) {
+    addLog('sheets', 'Não foi possível carregar configs: ' + err.message);
+  }
+}
+
+function aplicarCfgAoDB(nome, cfg) {
+  if (!nome || !cfg || !DB[nome]) return;
+  if (cfg.circ   != null && cfg.circ   !== '') DB[nome].circ   = parseFloat(cfg.circ);
+  if (cfg.alt    != null && cfg.alt    !== '') DB[nome].alt    = parseFloat(cfg.alt);
+  if (cfg.vm     != null && cfg.vm     !== '') DB[nome].vm     = parseFloat(cfg.vm);
+  if (cfg.offset != null && cfg.offset !== '') DB[nome].offset = parseFloat(cfg.offset);
+  if (cfg.cap    != null && cfg.cap    !== '') DB[nome].cap    = parseFloat(cfg.cap);
+}
+
+// ─────────────────────────────────────────────────────────────
+// FETCH NODEMCU LOCAL — só lê distancia_cm + telemetria
+// ─────────────────────────────────────────────────────────────
+async function fetchNodeMCU(nome) {
+  const cfg = cfgSalva[nome];
+  if (!cfg || !cfg.ip) return null;
+  const url = 'http:' + '//' + cfg.ip + ':' + (cfg.port||80) + '/nivel?t=' + Date.now();
+  const t0  = Date.now();
+  try {
+    const ctrl = new AbortController();
+    const tid  = setTimeout(() => ctrl.abort(), 5000);
+    const resp = await fetch(url, {signal:ctrl.signal, cache:'no-store'});
+    clearTimeout(tid);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const lat  = Date.now() - t0;
+    if (!data.valido && !data.valida) throw new Error(data.erro || 'leitura invalida');
+
+    const distancia_cm = num(data.distancia_cm, null);
+    if (distancia_cm === null) throw new Error('sem distancia_cm');
+
+    const calc = calcularNivelDoSensor(nome, distancia_cm);
+    if (!calc) throw new Error('dados físicos não cadastrados (circ/alt) — configure na aba Config');
+
+    const pL  = Math.max(0, Math.min(100, Math.round(calc.percentual)));
+    const vol = +calc.volume_m3.toFixed(2);
+
+    Object.assign(estado[nome], {
+      p:pL, v:vol,
+      online:true, modoReal:true, ip:cfg.ip,
+      distancia:    distancia_cm,
+      nivelCm:      +calc.nivel_cm.toFixed(1),
+      wifiDbm:      num(data.wifi_dbm ?? data.rssi_dbm),
+      uptimeS:      num(data.uptime_s),
+      latencia:     lat, sensor: data.sensor||'AJ-SR04M',
+      leiturasValidas: num(data.leituras_validas),
+      ultimaLeitura: new Date(), calc, semDados:false
+    });
+    _mem.leituras[nome] = {...estado[nome]};
+    enviarLeituraGoogleSheets(nome, data, lat);
+    return {ok:true, lat};
+  } catch(err) {
+    estado[nome].online = false;
+    return {ok:false, err:err.message};
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// POLLING
+// ─────────────────────────────────────────────────────────────
+function iniciarPolling(nome) {
+  if (pollingTimer) clearInterval(pollingTimer);
+  const cfg      = cfgSalva[nome] || {};
+  const intervalo = ((cfg.intervalo || 60) * 1000);
+
+  async function ciclo(primeiro=false) {
+    if (!primeiro && (!crAtual || crAtual !== nome)) return;
+    let res = null;
+    if (cfg.ip) {
+      res = await fetchNodeMCU(nome);
+      if (res?.ok) {
+        setConnBar('online', '✅ NodeMCU online — ' + cfg.ip + ' (distância: ' + estado[nome].distancia.toFixed(1) + ' cm)', res.lat + 'ms');
+        updDash(); if (!primeiro){updChart();renderUgrid();renderAlertas();}
+        return;
+      }
+    }
+    res = await fetchGoogleSheetsLatest(nome);
+    if (res?.ok) {
+      const src = cfg.ip ? 'Sheets (fallback)' : 'Google Sheets';
+      setConnBar('online', '✅ Leitura via ' + src + ' (distância: ' + estado[nome].distancia.toFixed(1) + ' cm)', res.lat + 'ms');
+      updDash(); if (!primeiro){updChart();renderUgrid();renderAlertas();}
+    } else {
+      setConnBar('offline', '❌ ' + (res?.err || 'Sem resposta — NodeMCU e Google Sheets indisponíveis'));
+    }
+  }
+
+  setConnBar('buscando', '⏳ Buscando distância do sensor' + (cfg.ip ? ' no NodeMCU ' + cfg.ip : ' no Google Sheets') + '...');
+  ciclo(true);
+  pollingTimer = setInterval(() => ciclo(false), intervalo);
+}
+
+function setConnBar(tipo, txt, lat='') {
+  const b = document.getElementById('connBar'); if (!b) return;
+  b.className = 'conn-bar ' + tipo;
+  document.getElementById('connTxt').textContent = txt;
+  document.getElementById('connLatency').textContent = lat;
+  const gs = document.getElementById('globalStatus');
+  const gt = document.getElementById('globalStatusTxt');
+  if (tipo==='online')  {gs.className='lchip';gt.textContent='AO VIVO';}
+  else if(tipo==='offline'){gs.className='lchip offline';gt.textContent='OFFLINE';}
+  else                  {gs.className='lchip';gt.textContent='BUSCANDO';}
+}
+
+// ─────────────────────────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────────────────────────
+function sp(p) {
+  document.querySelectorAll('.pg').forEach(e => e.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
+  document.getElementById('pg-' + p).classList.add('on');
+  ['monitor','reservatorios','macromedicao','alertas','historico','planilha','config'].forEach((t,i) => {
+    if (t === p) document.querySelectorAll('.tab')[i]?.classList.add('active');
+  });
+  if (p === 'historico') buildFC();
+  if (p === 'reservatorios') renderUgrid();
+  if (p === 'macromedicao') { renderMacGrid(); atualizarMacros(); }
+  if (p === 'planilha') { renderColsTable(); atualizarURLDisplay(); }
+}
+
+// ─────────────────────────────────────────────────────────────
+// SELECIONAR CR
+// ─────────────────────────────────────────────────────────────
+function selCR() {
+  const nome = document.getElementById('crSel').value;
+  document.getElementById('semSel').style.display       = nome ? 'none'  : 'block';
+  document.getElementById('painelPrincipal').style.display = nome ? 'block' : 'none';
+  if (!nome) return;
+  crAtual = nome;
+  bomba   = false;
+  document.getElementById('psw').classList.remove('on');
+  updDash();
+  buildNC(gen(60, estado[nome].p/100, .04));
+  addLog('seleção', 'CR selecionado: ' + nome);
+  iniciarPolling(nome);
+}
+
+// ─────────────────────────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────────────────────────
+function updDash() {
+  if (!crAtual) return;
+  const nome = crAtual, d = DB[nome], e = estado[nome];
+  const p = e.p, c = cor(p);
+
+  document.getElementById('tankNome').textContent = nome;
+
+  // cr-info: capacidade / volume / pct / distância (m³ + litros)
+  document.getElementById('ci-cap').textContent   = d.cap ? d.cap.toLocaleString('pt-BR') + ' m³' : '—';
+  document.getElementById('ci-cap-l').textContent = d.cap ? fmtLitros(d.cap) : '—';
+  document.getElementById('ci-vol').textContent   = e.v.toLocaleString('pt-BR') + ' m³';
+  document.getElementById('ci-vol-l').textContent = fmtLitros(e.v);
+  document.getElementById('ci-pct').textContent   = p + '%';
+  document.getElementById('ci-dist').textContent  = e.distancia!=null ? e.distancia.toFixed(1) : '—';
+
+  // tanque
+  const tw = document.getElementById('tw');
+  tw.style.height     = p + '%';
+  tw.style.background = c.bg;
+  document.getElementById('tp').textContent    = p + '%';
+  const nf = document.getElementById('nfill');
+  nf.style.width      = p + '%';
+  nf.style.background = c.c;
+  document.getElementById('ndesc').textContent = c.d;
+  document.getElementById('npct').textContent  = p + '%';
+  document.getElementById('nlitros').textContent = fmtLitros(e.v);
+  document.getElementById('schip').textContent = c.lbl;
+  document.getElementById('schip').className   = 'chip ' + c.chip;
+
+  // métricas
+  const nivelM = e.nivelCm!=null ? (e.nivelCm/100).toFixed(2) : '—';
+  document.getElementById('mv-n').textContent  = nivelM !== '—' ? nivelM + 'm' : '—';
+  document.getElementById('mv-v').textContent  = e.v.toLocaleString('pt-BR') + ' m³';
+  document.getElementById('mv-vl').textContent = fmtLitros(e.v);
+  document.getElementById('mv-t').textContent  = e.distancia!=null ? e.distancia.toFixed(1) : '—';
+  document.getElementById('mv-r').textContent  = e.online && e.wifiDbm !== undefined ? e.wifiDbm : '-';
+  document.getElementById('dv-ip').textContent = e.ip || '—';
+  const se = document.getElementById('dv-sensor'); if(se) se.textContent = '● ' + (e.sensor||'AJ-SR04M');
+  if (e.modoReal && e.ultimaLeitura) {
+    const ul = e.ultimaLeitura instanceof Date ? e.ultimaLeitura : new Date(e.ultimaLeitura);
+    document.getElementById('dv-ts').textContent = ul.toLocaleString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }
+  if (e.modoReal && e.uptimeS !== undefined) {
+    document.getElementById('dv-up').textContent = fmtUptime(e.uptimeS);
+  }
+
+  // info físicas
+  const ti = document.getElementById('tinfo');
+  if (d.circ && d.alt) {
+    const area = calcArea(d.circ).toFixed(1);
+    ti.innerHTML = `
+      <div class="ti"><div class="ti-l">Circunferência</div><div class="ti-v">${d.circ} m</div></div>
+      <div class="ti"><div class="ti-l">Altura útil</div><div class="ti-v">${d.alt} m</div></div>
+      <div class="ti"><div class="ti-l">Área da seção</div><div class="ti-v">${area} m²</div></div>
+      <div class="ti"><div class="ti-l">Volume morto</div><div class="ti-v">${d.vm} m</div></div>
+      <div class="ti" style="grid-column:span 2"><div class="ti-l" style="color:var(--cyan)">Distância AJ-SR04M (bruta)</div><div class="ti-v" style="color:var(--cyan)">${e.distancia!=null?e.distancia.toFixed(1)+' cm':'—'}</div></div>`;
+  } else {
+    ti.innerHTML = `<div class="ti" style="grid-column:span 2"><div class="ti-l">Tipo</div><div class="ti-v">${d.tipo}</div></div><div class="ti" style="grid-column:span 2"><div class="ti-l" style="font-size:9px;color:var(--orange)">⚠ Dimensões não cadastradas — configure na aba Config</div></div>`;
+  }
+
+  // alertas do CR
+  const al = document.getElementById('alUnit');
+  if (p<=10) al.innerHTML = `<div class="aitem critical">⛔ Nível CRÍTICO: ${p}% (${fmtLitros(e.v)}) — acionar bomba imediatamente!</div>`;
+  else if(p<=20) al.innerHTML = `<div class="aitem warning">⚠️ Nível baixo: ${p}% (${fmtLitros(e.v)}) — monitorar de perto</div>`;
+  else if(p>=95) al.innerHTML = `<div class="aitem info">💧 Reservatório quase cheio: ${p}% (${fmtLitros(e.v)})</div>`;
+  else al.innerHTML = `<div class="aitem ok">✅ Nível normal: ${p}% (${fmtLitros(e.v)})</div>`;
+
+  // fórmula de cálculo
+  renderFormula(nome, d, e);
+}
+
+function renderFormula(nome, d, e) {
+  const el = document.getElementById('formula'); if (!el) return;
+  const c = e.calc;
+  if (!c || e.distancia == null) {
+    el.innerHTML = `<span class="o"># Aguardando leitura de distancia_cm do sensor...</span>`;
+    return;
+  }
+  el.innerHTML =
+`<span class="o"># 1. Altura útil da coluna de água</span>
+altura_util_cm = (altura − vol_morto) × 100 = (<span class="v">${d.alt}</span> − <span class="v">${d.vm}</span>) × 100 = <span class="r">${c.alturaUtilCm.toFixed(1)} cm</span>
+
+<span class="o"># 2. Distância do sensor quando vazio</span>
+dist_vazio = offset + altura_util_cm = <span class="v">${c.offset}</span> + <span class="v">${c.alturaUtilCm.toFixed(1)}</span> = <span class="r">${c.distVazio.toFixed(1)} cm</span>
+
+<span class="o"># 3. Nível atual (entrada: distancia_cm do sensor)</span>
+nivel_cm = dist_vazio − distancia_cm = <span class="r">${c.distVazio.toFixed(1)}</span> − <span class="v">${e.distancia.toFixed(1)}</span> = <span class="r">${c.nivel_cm.toFixed(1)} cm</span>
+
+<span class="o"># 4. Percentual</span>
+percentual = (nivel_cm ÷ altura_util_cm) × 100 = <span class="r">${c.percentual.toFixed(1)}%</span>
+
+<span class="o"># 5. Volume atual</span>
+area = circunferência² ÷ (4π) = <span class="r">${c.area.toFixed(2)} m²</span>
+volume_m3 = (percentual ÷ 100) × capacidade_m3 = <span class="r">${c.volume_m3.toFixed(2)} m³</span>
+volume_L  = volume_m3 × 1000 = <span class="r">${(c.volume_m3*1000).toFixed(0)} L</span>`;
+}
+
+function updChart() {
+  if (!nc || !crAtual) return;
+  const ds = nc.data.datasets[0].data;
+  ds.push(estado[crAtual].p);
+  if (ds.length > 60) ds.shift();
+  nc.data.labels = ds.map((_,i) => i%10===0 ? i+'' : '');
+  nc.update('none');
+}
+
+// ─────────────────────────────────────────────────────────────
+// COR
+// ─────────────────────────────────────────────────────────────
+function cor(p) {
+  if (p<=10) return {c:'#F44336',bg:'linear-gradient(to top,#7f0000,#F44336)',lbl:'⛔ CRÍTICO',chip:'cr2',d:'Nível crítico!'};
+  if (p<=20) return {c:'#FF9800',bg:'linear-gradient(to top,#bf360c,#FF9800)',lbl:'⚠ ATENÇÃO',chip:'co',d:'Nível baixo'};
+  if (p>=95) return {c:'#2196F3',bg:'linear-gradient(to top,#0d47a1,#2196F3)',lbl:'● CHEIO',chip:'cb',d:'Quase cheio'};
+  return       {c:'#4CAF50',bg:'linear-gradient(to top,#1b5e20,#4CAF50)',lbl:'✔ NORMAL',chip:'cg',d:'Nível adequado'};
+}
+
+// ─────────────────────────────────────────────────────────────
+// BOMBA
+// ─────────────────────────────────────────────────────────────
+function toggleBomba() {
+  bomba = !bomba;
+  document.getElementById('psw').classList.toggle('on', bomba);
+  document.getElementById('plbl').textContent = 'Bomba — ' + (bomba?'Ligada':'Desligada');
+  addLog('bomba', 'Bomba ' + (bomba?'LIGADA':'DESLIGADA') + ' — ' + (crAtual||''));
+  toast('Bomba ' + (bomba?'ligada':'desligada'), 'ok');
+}
+
+// ─────────────────────────────────────────────────────────────
+// GRÁFICOS
+// ─────────────────────────────────────────────────────────────
+function gen(pts, base, n) {
+  let v=base, d=[];
+  for(let i=0;i<pts;i++){v+=((Math.random()-.45)*n);v=Math.max(.02,Math.min(.99,v));d.push(+(v*100).toFixed(1));}
+  return d;
+}
+const CO = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'#131F33',borderColor:'#1E2D45',borderWidth:1,titleColor:'#5A7090',bodyColor:'#E1EEFF',callbacks:{label:c=>'Nível: '+c.parsed.y.toFixed(1)+'%'}}},
+  scales:{
+    x:{grid:{color:'rgba(30,45,69,.6)'},ticks:{color:'#5A7090',font:{size:10},maxTicksLimit:8}},
+    y:{grid:{color:'rgba(30,45,69,.6)'},ticks:{color:'#5A7090',font:{size:10},callback:v=>v+'%'},min:0,max:100}
+  }
+};
+
+function buildNC(data) {
+  const ctx = document.getElementById('nc');
+  if (nc) nc.destroy();
+  nc = new Chart(ctx, {type:'line',data:{
+    labels:data.map((_,i)=>i%10===0?i+'':''),
+    datasets:[{label:'Nível',data,borderColor:'#2196F3',backgroundColor:'rgba(33,150,243,.07)',borderWidth:2,tension:.4,fill:true,pointRadius:0}]
+  },options:CO});
+}
+
+function buildFC() {
+  const ctx  = document.getElementById('fc');
+  if (fc) fc.destroy();
+  const keys = Object.keys(DB).filter(k=>DB[k].cap>0&&!estado[k].semDados).slice(0,4);
+  const colors = ['#2196F3','#4CAF50','#FF9800','#00BCD4'];
+  fc = new Chart(ctx, {type:'line',data:{
+    labels:Array.from({length:96},(_,i)=>i%12===0?(i/4)+'h':''),
+    datasets:keys.map((k,i)=>({label:k,data:gen(96,estado[k].p/100,.05),borderColor:colors[i],borderWidth:2,tension:.4,fill:false,pointRadius:0}))
+  },options:{...CO,plugins:{...CO.plugins,legend:{display:true,labels:{color:'#8BA4C0',usePointStyle:true,boxWidth:20}}}}});
+}
+
+function setR(r, btn) {
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!crAtual) return;
+  buildNC(gen({1:60,6:72,24:96}[r.replace('h','')]||60, estado[crAtual].p/100, .05));
+}
+function setRF(btn) {
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildFC();
+}
+
+// ─────────────────────────────────────────────────────────────
+// LISTA RESERVATÓRIOS
+// ─────────────────────────────────────────────────────────────
+function renderUgrid() {
+  const el = document.getElementById('ugrid'); if (!el) return;
+  const todos = Object.keys(DB).filter(k => DB[k].cap > 0);
+  el.innerHTML = todos.map(k => {
+    const d=DB[k], e=estado[k], c=cor(e.p);
+    const src = !e.semDados ? `<span style="color:var(--green);font-size:10px">● Sheets</span>` : '<span style="color:var(--muted)">sem dados</span>';
+    const ts  = e.ultimaLeitura ? `<span style="color:var(--muted);font-size:10px">${(e.ultimaLeitura instanceof Date?e.ultimaLeitura:new Date(e.ultimaLeitura)).toLocaleTimeString('pt-BR')}</span>` : '';
+    const dist= e.distancia!=null ? `<span style="color:var(--cyan);font-size:10px;font-family:var(--fm)">${e.distancia.toFixed(1)}cm</span>` : '';
+    const kE  = k.replace(/'/g,"\\'");
+    return `<div class="ucard" onclick="irCR('${kE}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+        <div><div class="uname">${k}</div><div class="umeta">${d.tipo} — ${d.cap.toLocaleString('pt-BR')} m³ (${fmtLitros(d.cap)})</div></div>
+        <span class="chip ${c.chip}" style="font-size:10px;flex-shrink:0">${c.lbl}</span>
+      </div>
+      <div class="ubar"><div class="ufill" style="width:${e.p}%;background:${c.c}"></div></div>
+      <div class="ubot">
+        <span style="font-family:var(--fm);font-size:14px;font-weight:500;color:${c.c}">${e.p}%</span>
+        <span>${e.v.toLocaleString('pt-BR')} m³ (${fmtLitros(e.v)})</span>
+        ${dist}
+        <span>${e.semDados?'<span style="color:var(--muted)">sem dados</span>':src}</span>
+        ${ts}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function irCR(nome) {
+  document.getElementById('crSel').value = nome;
+  selCR(); sp('monitor');
+}
+
+async function atualizarTodos() {
+  toast('Buscando todas as leituras...', 'ok');
+  try {
+    const pkg = await carregarJSONP(GOOGLE_SHEETS_WEBAPP_URL + '?action=all_latest', 15000);
+    if (!pkg.ok) throw new Error(pkg.erro || 'erro');
+    const leituras = pkg.leituras || {};
+    let count = 0;
+    Object.keys(leituras).forEach(nome => {
+      if (!estado[nome]) return;
+      const l = leituras[nome];
+      const distancia_cm = num(l.distancia_cm, null);
+      if (distancia_cm === null) return;
+      const calc = calcularNivelDoSensor(nome, distancia_cm);
+      if (!calc) return; // sem dados físicos cadastrados
+      const pL  = Math.max(0, Math.min(100, Math.round(calc.percentual)));
+      Object.assign(estado[nome], {
+        p:pL, v:+calc.volume_m3.toFixed(2),
+        online:true, modoReal:true, semDados:false,
+        ip:l.ip||'Google Sheets', distancia:distancia_cm,
+        nivelCm:+calc.nivel_cm.toFixed(1), wifiDbm:num(l.wifi_dbm),
+        uptimeS:num(l.uptime_s), sensor:l.sensor||'AJ-SR04M',
+        leiturasValidas:num(l.leituras_validas), calc,
+        ultimaLeitura:l.data_hora?new Date(l.data_hora):new Date()
+      });
+      _mem.leituras[nome] = {...estado[nome]};
+      count++;
+    });
+    renderUgrid(); renderAlertas();
+    toast(count + ' reservatórios atualizados', 'ok');
+  } catch(err) {
+    toast('Falha ao atualizar: ' + err.message, 'err');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// ALERTAS
+// ─────────────────────────────────────────────────────────────
+function renderAlertas() {
+  const criticos = Object.keys(estado).filter(k=>estado[k].p<=10&&DB[k].cap>0&&!estado[k].semDados);
+  const atencao  = Object.keys(estado).filter(k=>estado[k].p<=20&&estado[k].p>10&&DB[k].cap>0&&!estado[k].semDados);
+  const el = document.getElementById('fullAlerts'); if(!el) return;
+  let h = '';
+  criticos.forEach(k => {
+    const ul = estado[k].ultimaLeitura;
+    const ts = ul ? (ul instanceof Date?ul:new Date(ul)).toLocaleTimeString('pt-BR') : '';
+    h += `<div class="aitem critical">⛔ <span style="flex:1">${k} — ${estado[k].p}% (${fmtLitros(estado[k].v)}) — NÍVEL CRÍTICO</span><span class="ats">${ts}</span></div>`;
+  });
+  atencao.forEach(k => {
+    const ul = estado[k].ultimaLeitura;
+    const ts = ul ? (ul instanceof Date?ul:new Date(ul)).toLocaleTimeString('pt-BR') : '';
+    h += `<div class="aitem warning">⚠️ <span style="flex:1">${k} — ${estado[k].p}% (${fmtLitros(estado[k].v)}) — Nível baixo</span><span class="ats">${ts}</span></div>`;
+  });
+  if (!h) h = '<div class="aitem ok">✅ Todos os reservatórios com leitura estão em nível normal</div>';
+  el.innerHTML = h;
+}
+
+// ─────────────────────────────────────────────────────────────
+// ABA PLANILHA — FUNÇÕES
+// ─────────────────────────────────────────────────────────────
+const COLS_LEITURAS = [
+  {col:'A', nome:'Data/Hora',        desc:'Timestamp da leitura no fuso de Brasília',  origem:'Apps Script'},
+  {col:'B', nome:'Origem',           desc:'NodeMCU-ESP8266 ou SANESC-SUPERVISÓRIO V1', origem:'NodeMCU / Painel'},
+  {col:'C', nome:'Reservatório',     desc:'Nome exato do reservatório',                origem:'Firmware'},
+  {col:'D', nome:'Tipo',             desc:'Apoiado, Elevado, Tubular, Semi Enterrado', origem:'Firmware'},
+  {col:'E', nome:'Capacidade (m³)',  desc:'Capacidade total configurada',              origem:'Config'},
+  {col:'F', nome:'IP NodeMCU',       desc:'Endereço IP local do ESP8266',              origem:'NodeMCU'},
+  {col:'G', nome:'Sensor',           desc:'Modelo do sensor (AJ-SR04M)',               origem:'Firmware'},
+  {col:'H', nome:'Distância (cm)',   desc:'ÚNICO dado bruto enviado pelo sensor',      origem:'Sensor ⭐'},
+  {col:'I', nome:'Nível (cm)',       desc:'Calculado no painel a partir da distância', origem:'Calculado'},
+  {col:'J', nome:'Percentual (%)',   desc:'Calculado no painel',                       origem:'Calculado'},
+  {col:'K', nome:'Volume (m³)',      desc:'Calculado no painel',                       origem:'Calculado'},
+  {col:'L', nome:'Volume (L)',       desc:'volume_m3 × 1000',                          origem:'Calculado'},
+  {col:'M', nome:'Wi-Fi (dBm)',      desc:'Intensidade do sinal Wi-Fi do NodeMCU',     origem:'NodeMCU'},
+  {col:'N', nome:'Uptime (s)',       desc:'Segundos desde o boot do NodeMCU',          origem:'NodeMCU'},
+];
+
+function renderColsTable() {
+  const tb = document.getElementById('cols-table'); if (!tb) return;
+  tb.innerHTML = COLS_LEITURAS.map((c,i) => `
+    <tr style="border-bottom:1px solid var(--bdr);background:${i%2===0?'transparent':'rgba(30,45,69,.3)'}">
+      <td style="padding:6px 10px;font-family:var(--fm);color:var(--yellow);font-weight:600">${c.col}</td>
+      <td style="padding:6px 10px;font-weight:500;white-space:nowrap">${c.nome}</td>
+      <td style="padding:6px 10px;color:var(--text-s)">${c.desc}</td>
+      <td style="padding:6px 10px;white-space:nowrap"><span style="background:rgba(33,150,243,.1);border:1px solid rgba(33,150,243,.2);border-radius:4px;padding:1px 7px;font-size:10px;color:var(--blue-l)">${c.origem}</span></td>
+    </tr>`).join('');
+}
+
+function setResultado(tipo, html) {
+  const el = document.getElementById('planilha-resultado');
+  const estilos = {
+    ok:   {bg:'rgba(76,175,80,.08)',  bc:'rgba(76,175,80,.3)',  c:'var(--green)'},
+    err:  {bg:'rgba(244,67,54,.08)', bc:'rgba(244,67,54,.3)',  c:'var(--red)'},
+    info: {bg:'rgba(33,150,243,.08)',bc:'rgba(33,150,243,.3)', c:'var(--blue-l)'},
+    warn: {bg:'rgba(255,152,0,.08)', bc:'rgba(255,152,0,.3)',  c:'var(--orange)'},
+  };
+  const e = estilos[tipo] || estilos.info;
+  el.style.display    = 'block';
+  el.style.background = e.bg;
+  el.style.borderColor= e.bc;
+  el.style.color      = e.c;
+  el.innerHTML        = html;
+}
+
+function setAbaStatus(aba, ok) {
+  const ico = document.getElementById('ico-' + aba);
+  const box = document.getElementById('aba-' + aba);
+  if (!ico || !box) return;
+  ico.textContent = ok ? '✅' : '❌';
+  box.className   = 'aba-box ' + (ok ? 'ok' : 'err');
+}
+
+function setAbaLoading(aba) {
+  const ico = document.getElementById('ico-' + aba);
+  if (ico) ico.textContent = '⏳';
+  const box = document.getElementById('aba-' + aba);
+  if (box) box.className = 'aba-box';
+}
+
+async function criarPlanilha() {
+  if (!GOOGLE_SHEETS_WEBAPP_URL) {
+    setResultado('err', '❌ URL do Web App não configurada. Cole a URL na aba Planilha → Passo 3.');
+    toast('Configure a URL primeiro', 'err');
+    return;
+  }
+  ['leituras','ultima','configs'].forEach(a => setAbaLoading(a));
+  setResultado('info', '⏳ Criando abas na planilha...');
+
+  try {
+    const pkg = await carregarJSONP(GOOGLE_SHEETS_WEBAPP_URL + '?action=init', 15000);
+    if (pkg.ok) {
+      setResultado('ok', `
+        ✅ <b>Planilha inicializada com sucesso!</b><br>
+        <span style="font-size:11px">
+          Abas criadas: <b>${(pkg.abas||[]).join(', ')}</b><br>
+          A coluna "Distância (cm)" é a única lida do sensor; nível, percentual, volume (m³/L) são calculados pelo painel.<br>
+          <span style="color:var(--muted)">${pkg.ts||''}</span>
+        </span>`);
+      ['leituras','ultima','configs'].forEach(a => setAbaStatus(a, true));
+      addLog('sheets', 'Planilha inicializada: ' + (pkg.abas||[]).join(', '));
+      toast('Planilha criada com sucesso!', 'ok');
+      setTimeout(verificarStatus, 1000);
+    } else {
+      throw new Error(pkg.erro || 'resposta inválida');
+    }
+  } catch(err) {
+    setResultado('err', `
+      ❌ <b>Falha ao criar planilha:</b> ${err.message}<br>
+      <span style="font-size:11px;color:var(--text-s)">
+        Verifique:<br>
+        • Web App publicado como "Qualquer pessoa"<br>
+        • URL correta no campo acima<br>
+        • Nova versão implantada após qualquer alteração no Code.gs
+      </span>`);
+    ['leituras','ultima','configs'].forEach(a => setAbaStatus(a, false));
+    toast('Falha ao criar planilha', 'err');
+  }
+}
+
+async function verificarStatus() {
+  if (!GOOGLE_SHEETS_WEBAPP_URL) return;
+  ['leituras','ultima','configs'].forEach(a => setAbaLoading(a));
+  setResultado('info', '🔍 Verificando status das abas...');
+  try {
+    const pkg = await carregarJSONP(GOOGLE_SHEETS_WEBAPP_URL + '?action=status', 10000);
+    if (pkg.ok) {
+      setAbaStatus('leituras', pkg.abas?.leituras);
+      setAbaStatus('ultima',   pkg.abas?.ultima);
+      setAbaStatus('configs',  pkg.abas?.configs);
+      const cnt = document.getElementById('cnt-leituras');
+      if (cnt) cnt.textContent = pkg.total_leituras + ' leituras registradas';
+      const todas = pkg.abas?.leituras && pkg.abas?.ultima && pkg.abas?.configs;
+      setResultado(todas?'ok':'warn', todas
+        ? `✅ <b>Planilha OK</b> — ${pkg.total_leituras} leituras registradas — ${pkg.ts||''}`
+        : `⚠️ Algumas abas estão faltando — clique em <b>Criar / Inicializar Planilha</b>`);
+    } else throw new Error(pkg.erro);
+  } catch(err) {
+    setResultado('err', '❌ Não foi possível verificar: ' + err.message);
+    ['leituras','ultima','configs'].forEach(a => setAbaStatus(a, false));
+  }
+}
+
+async function testarSheets() {
+  if (!GOOGLE_SHEETS_WEBAPP_URL) { toast('URL não configurada', 'err'); return; }
+  setResultado('info', '🔗 Testando conexão com Google Sheets...');
+  try {
+    const t0  = Date.now();
+    const pkg = await carregarJSONP(GOOGLE_SHEETS_WEBAPP_URL + '?action=ping', 10000);
+    const lat = Date.now() - t0;
+    if (pkg.ok) {
+      setResultado('ok', `✅ <b>Conexão OK</b> — respondeu em <b>${lat}ms</b> — ${pkg.ts||''}`);
+      toast('Sheets online — ' + lat + 'ms', 'ok');
+      document.getElementById('sn2').classList.add('done');
+    } else throw new Error(pkg.erro);
+  } catch(err) {
+    setResultado('err', `❌ Falha na conexão: ${err.message}<br><span style="font-size:11px">Verifique se o Web App está publicado corretamente.</span>`);
+    toast('Falha na conexão', 'err');
+  }
+}
+
+function salvarURL() {
+  const v = document.getElementById('url-input').value.trim();
+  if (!v || !v.includes('script.google.com')) {
+    toast('URL inválida — deve ser do script.google.com', 'err'); return;
+  }
+  GOOGLE_SHEETS_WEBAPP_URL = v;
+  atualizarURLDisplay();
+  document.getElementById('sn3').classList.add('done');
+  toast('URL salva com sucesso!', 'ok');
+  addLog('config', 'URL do Web App atualizada');
+}
+
+function atualizarURLDisplay() {
+  const el = document.getElementById('url-atual'); if (!el) return;
+  el.textContent = GOOGLE_SHEETS_WEBAPP_URL
+    ? GOOGLE_SHEETS_WEBAPP_URL.slice(0,55) + '...'
+    : 'não configurada';
+  const inp = document.getElementById('url-input');
+  if (inp && !inp.value) inp.value = GOOGLE_SHEETS_WEBAPP_URL || '';
+}
+
+function abrirDrive() {
+  window.open('https://drive.google.com/drive/my-drive', '_blank');
+  toast('Abrindo Google Drive...', 'ok');
+}
+
+// ─────────────────────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────────────────────
+function preencheCfg() {
+  const nome = document.getElementById('cfg-cr').value;
+  const d    = DB[nome];
+  const pv   = document.getElementById('cfg-preview');
+  if (!nome || !d) { pv.style.display='none'; return; }
+  const cfg = cfgSalva[nome] || {};
+  document.getElementById('cfg-ip').value   = cfg.ip || '';
+  document.getElementById('cfg-port').value = cfg.port || 80;
+  document.getElementById('cfg-int').value  = cfg.intervalo || 60;
+  document.getElementById('intVal').textContent = (cfg.intervalo||60)+'s';
+  document.getElementById('cfg-off').value  = cfg.offset != null ? cfg.offset : (d.offset!=null?d.offset:5);
+  document.getElementById('cfg-circ').value = cfg.circ != null ? cfg.circ : (d.circ||'');
+  document.getElementById('cfg-alt').value  = cfg.alt  != null ? cfg.alt  : (d.alt||'');
+  document.getElementById('cfg-vm').value   = cfg.vm   != null ? cfg.vm   : (d.vm||0);
+  calcCfg();
+  pv.style.display = 'block';
+  pv.innerHTML = `📦 <b>${nome}</b> | ${d.tipo} | ${d.cap.toLocaleString('pt-BR')} m³ (${fmtLitros(d.cap)})${d.circ?' | ✔ dados físicos':'<span style="color:var(--orange)"> ⚠ sem dimensões</span>'}${cfg.ip?` | <span style="color:var(--green)">✔ ${cfg.ip}</span>`:' | <span style="color:var(--muted)">modo Sheets</span>'}`;
+}
+
+function calcCfg() {
+  const circ   = parseFloat(document.getElementById('cfg-circ').value)||0;
+  const alt    = parseFloat(document.getElementById('cfg-alt').value)||0;
+  const vm     = parseFloat(document.getElementById('cfg-vm').value)||0;
+  const offset = parseFloat(document.getElementById('cfg-off').value)||0;
+  const box    = document.getElementById('vpc-box');
+  if (circ>0 && alt>0) {
+    const area    = calcArea(circ);
+    const alturaUtilCm = (alt-vm)*100;
+    const capCalc = area*(alturaUtilCm/100);
+    const distVazio = offset + alturaUtilCm;
+    box.style.display = 'block';
+    document.getElementById('vpc-val').textContent = capCalc.toFixed(1)+' m³ ('+fmtLitros(capCalc)+')';
+    document.getElementById('vpc-sub').textContent = `Área: ${area.toFixed(2)} m² | Altura útil: ${alturaUtilCm.toFixed(0)}cm | Distância sensor (vazio): ${distVazio.toFixed(1)}cm`;
+  } else { box.style.display='none'; }
+}
+
+function valIP(input) {
+  const v  = input.value.trim();
+  const fb = document.getElementById('ipfb');
+  if (!v) { input.style.borderColor=''; fb.textContent='Sem IP: usa somente Google Sheets'; fb.style.color='var(--muted)'; return; }
+  const ok = /^(\d{1,3}\.){3}\d{1,3}$/.test(v) && v.split('.').every(p=>+p<=255);
+  if (ok) { input.style.borderColor='var(--green)'; fb.textContent='✓ IP válido'; fb.style.color='var(--green)'; }
+  else    { input.style.borderColor='var(--red)';   fb.textContent='✗ IP inválido'; fb.style.color='var(--red)'; }
+}
+
+async function doPing() {
+  const nome = document.getElementById('cfg-cr').value;
+  const ip   = document.getElementById('cfg-ip').value.trim();
+  const port = document.getElementById('cfg-port').value || 80;
+  const el   = document.getElementById('pingRes');
+  el.style.display='block'; el.style.color='var(--blue-l)'; el.style.borderColor='var(--bdr)'; el.style.background='rgba(33,150,243,.08)';
+  if (!ip) {
+    el.textContent = 'Sem IP — testando Google Sheets...';
+    const res = await fetchGoogleSheetsLatest(nome||'Lúcio Rosa - Apoiado 1');
+    if (res?.ok) { el.style.background='rgba(76,175,80,.08)'; el.style.borderColor='var(--green)'; el.style.color='var(--green)'; el.textContent='✅ Google Sheets respondeu em '+res.lat+'ms'; }
+    else         { el.style.background='rgba(244,67,54,.08)'; el.style.borderColor='var(--red)';   el.style.color='var(--red)';   el.textContent='❌ Sheets sem resposta: '+(res?.err||'timeout'); }
+    return;
+  }
+  el.textContent = 'Testando ' + ip + '...';
+  const t0 = Date.now();
+  try {
+    const ctrl = new AbortController();
+    const tid  = setTimeout(()=>ctrl.abort(), 5000);
+    const resp = await fetch('http:'+'//'+ip+':'+port+'/nivel?t='+Date.now(), {signal:ctrl.signal,cache:'no-store'});
+    clearTimeout(tid);
+    const lat  = Date.now()-t0;
+    if (resp.ok) {
+      const data = await resp.json();
+      el.style.background='rgba(76,175,80,.08)'; el.style.borderColor='var(--green)'; el.style.color='var(--green)';
+      el.textContent = `✅ NodeMCU respondeu em ${lat}ms — Distância: ${data.distancia_cm?.toFixed?.(1) ?? data.distancia_cm ?? '?'}cm | Wi-Fi: ${data.wifi_dbm||'?'} dBm | Sensor: ${data.sensor||'?'}`;
+    } else throw new Error('HTTP '+resp.status);
+  } catch(err) {
+    el.style.background='rgba(244,67,54,.08)'; el.style.borderColor='var(--red)'; el.style.color='var(--red)';
+    el.textContent = '❌ Sem resposta em '+ip+' — '+err.message+'. Verifique: IP correto, mesma rede, CORS no firmware.';
+  }
+}
+
+function salvarCfg() {
+  const nome = document.getElementById('cfg-cr').value;
+  if (!nome) { toast('Selecione o reservatório', 'err'); return; }
+  const ip       = document.getElementById('cfg-ip').value.trim();
+  const port     = parseInt(document.getElementById('cfg-port').value)||80;
+  const intervalo= parseInt(document.getElementById('cfg-int').value)||60;
+  const circ     = parseFloat(document.getElementById('cfg-circ').value)||null;
+  const alt      = parseFloat(document.getElementById('cfg-alt').value)||null;
+  const vm       = parseFloat(document.getElementById('cfg-vm').value)||0;
+  const offset   = parseFloat(document.getElementById('cfg-off').value)||5;
+  if (circ&&alt) { DB[nome].circ=circ; DB[nome].alt=alt; DB[nome].vm=vm; }
+  DB[nome].offset = offset;
+  cfgSalva[nome] = {ip,port,intervalo,offset,modo:ip?'local':'sheets',circ:circ||null,alt:alt||null,vm:vm||0,cap:DB[nome]?.cap||0,atualizadoEm:new Date().toISOString()};
+  _mem.cfg[nome] = {...cfgSalva[nome]};
+  salvarCfgGoogleSheets(nome, cfgSalva[nome]);
+  estado[nome].ip = ip || 'Google Sheets';
+  addLog('config', `${nome} → ${ip?ip+':'+port:'Google Sheets'} (${intervalo}s, offset ${offset}cm)`);
+  renderUgrid();
+  toast('Configuração salva!', 'ok');
+  if (crAtual === nome) iniciarPolling(nome);
+}
+
+function resetCfg() {
+  const nome = document.getElementById('cfg-cr').value; if(!nome) return;
+  const d    = DB[nome];
+  document.getElementById('cfg-circ').value = d.circ||'';
+  document.getElementById('cfg-alt').value  = d.alt||'';
+  document.getElementById('cfg-vm').value   = d.vm||0;
+  document.getElementById('cfg-off').value  = d.offset!=null?d.offset:5;
+  calcCfg();
+}
+
+// ─────────────────────────────────────────────────────────────
+// LOG
+// ─────────────────────────────────────────────────────────────
+function addLog(tp, msg) {
+  const ts = new Date().toTimeString().slice(0,8);
+  logs.unshift({tp,msg,ts});
+  if (logs.length>60) logs.pop();
+  const el = document.getElementById('logEl'); if(!el) return;
+  el.innerHTML = logs.slice(0,12).map(l=>`<div class="lentry">
+    <span class="lts">${l.ts}</span>
+    <span style="min-width:72px;flex-shrink:0;color:${
+      l.tp==='bomba'?'var(--green)':l.tp==='nodemcu'?'var(--cyan)':
+      l.tp==='config'?'var(--blue-l)':l.tp==='sheets'?'var(--yellow)':'var(--muted)'
+    }">[${l.tp}]</span>
+    <span style="color:var(--text-s)">${l.msg}</span>
+  </div>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────────
+// CSV
+// ─────────────────────────────────────────────────────────────
+function expCSV() {
+  const rows = ['Reservatório,Tipo,Circ (m),Alt (m),Capacidade (m³),Capacidade (L),Distância (cm),Nível (%),Volume (m³),Volume (L),IP,Online,Última leitura'];
+  Object.keys(DB).filter(k=>DB[k].cap>0).forEach(k => {
+    const d=DB[k], e=estado[k];
+    const ul = e.ultimaLeitura?(e.ultimaLeitura instanceof Date?e.ultimaLeitura:new Date(e.ultimaLeitura)).toLocaleString('pt-BR'):'';
+    rows.push(`"${k}","${d.tipo}",${d.circ||''},${d.alt||''},${d.cap},${d.cap*1000},${e.distancia!=null?e.distancia.toFixed(1):''},${e.p},${e.v},${Math.round(e.v*1000)},"${e.ip}","${e.online?'Sim':'Não'}","${ul}"`);
+  });
+  const b = new Blob([rows.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = 'sanesc_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  toast('CSV exportado!', 'ok');
+}
+
+// ─────────────────────────────────────────────────────────────
+// MACROMEDIÇÃO — fetch, cálculo do volume diário, render, config
+// ─────────────────────────────────────────────────────────────
+
+// Calcula volume produzido hoje a partir do totalizador acumulado
+function calcVolumeDiaMac(nome, totalizador_m3, dataHora) {
+  const e = macEstado[nome];
+  const dataRef = (dataHora instanceof Date ? dataHora : new Date());
+  const diaStr  = dataRef.toISOString().slice(0,10); // YYYY-MM-DD
+
+  if (e.diaRef !== diaStr || e.totalInicioDia == null) {
+    // novo dia (ou primeira leitura): fixa o totalizador como referência de início do dia
+    e.diaRef = diaStr;
+    e.totalInicioDia = totalizador_m3;
+  }
+  // proteção contra reset do hidrômetro (totalizador menor que o início do dia)
+  if (totalizador_m3 < e.totalInicioDia) {
+    e.totalInicioDia = totalizador_m3;
+  }
+  return Math.max(0, totalizador_m3 - e.totalInicioDia);
+}
+
+// Leitura via Google Sheets (reaproveita action=latest com reservatorio = nome do ponto)
+async function fetchMacroGoogleSheets(nome) {
+  if (!GOOGLE_SHEETS_WEBAPP_URL || !nome) return null;
+  const url = GOOGLE_SHEETS_WEBAPP_URL + '?action=latest&reservatorio=' + encodeURIComponent(nome);
+  const t0  = Date.now();
+  try {
+    const pkg  = await carregarJSONP(url, 10000);
+    if (!pkg.ok) throw new Error(pkg.erro || 'sem leitura');
+    const data = pkg.leitura || pkg.data || pkg;
+    const lat  = Date.now() - t0;
+
+    const vazao = num(data.vazao_m3h ?? data['Vazão (m³/h)'], null);
+    const total = num(data.totalizador_m3 ?? data['Totalizador (m³)'], null);
+    const press = num(data.pressao_bar ?? data['Pressão (bar)'], null);
+    if (vazao === null && total === null && press === null) throw new Error('sem dados de macromedição');
+
+    const dataHora = data.data_hora ? new Date(data.data_hora) : new Date();
+    const e = macEstado[nome];
+    Object.assign(e, {
+      vazao, totalizador:total, pressao:press,
+      online:true, modoReal:true, semDados:false,
+      ip: data.ip || data['IP NodeMCU'] || 'Google Sheets',
+      ultimaLeitura: dataHora
+    });
+    if (total !== null) e.volumeDia = calcVolumeDiaMac(nome, total, dataHora);
+    _mem.leituras['MAC::'+nome] = {...e};
+    return {ok:true, lat, fonte:'sheets'};
+  } catch(err) {
+    if (macEstado[nome]) macEstado[nome].online = false;
+    return {ok:false, err:err.message, fonte:'sheets'};
+  }
+}
+
+// Leitura via NodeMCU local — endpoint /macro retorna vazao_m3h, totalizador_m3, pressao_bar
+async function fetchMacroNodeMCU(nome) {
+  const cfg = MACROS[nome];
+  if (!cfg || !cfg.ip) return null;
+  const url = 'http:' + '//' + cfg.ip + ':' + (cfg.port||80) + '/macro?t=' + Date.now();
+  const t0  = Date.now();
+  try {
+    const ctrl = new AbortController();
+    const tid  = setTimeout(() => ctrl.abort(), 5000);
+    const resp = await fetch(url, {signal:ctrl.signal, cache:'no-store'});
+    clearTimeout(tid);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const lat  = Date.now() - t0;
+
+    const vazao = num(data.vazao_m3h, null);
+    const total = num(data.totalizador_m3, null);
+    const press = num(data.pressao_bar, null);
+    if (vazao === null && total === null && press === null) throw new Error('sem dados de macromedição');
+
+    const dataHora = new Date();
+    const e = macEstado[nome];
+    Object.assign(e, {
+      vazao, totalizador:total, pressao:press,
+      online:true, modoReal:true, semDados:false,
+      ip: cfg.ip, ultimaLeitura: dataHora
+    });
+    if (total !== null) e.volumeDia = calcVolumeDiaMac(nome, total, dataHora);
+    _mem.leituras['MAC::'+nome] = {...e};
+    enviarLeituraMacroGoogleSheets(nome, data, lat);
+    return {ok:true, lat};
+  } catch(err) {
+    macEstado[nome].online = false;
+    return {ok:false, err:err.message};
+  }
+}
+
+// Grava a leitura no Sheets (mesma aba Leituras, reservatorio = nome do ponto de macromedição)
+async function enviarLeituraMacroGoogleSheets(nome, data, lat) {
+  if (!GOOGLE_SHEETS_WEBAPP_URL) return;
+  const agora = Date.now();
+  if (ultimaGravacaoSheetsMac[nome] && (agora - ultimaGravacaoSheetsMac[nome]) < INTERVALO_GRAVACAO_MS) return;
+  ultimaGravacaoSheetsMac[nome] = agora;
+  const e = macEstado[nome] || {};
+  const payload = {
+    token: GOOGLE_SHEETS_TOKEN, origem: 'SANESC-SUPERVISÓRIO V1',
+    reservatorio: nome, tipo: 'Macromedição', categoria:'macromedicao',
+    ip: e.ip||'', vazao_m3h: num(data.vazao_m3h ?? e.vazao),
+    totalizador_m3: num(data.totalizador_m3 ?? e.totalizador),
+    pressao_bar: num(data.pressao_bar ?? e.pressao),
+    volume_dia_m3: num(e.volumeDia), volume_dia_l: e.volumeDia!=null?Math.round(e.volumeDia*1000):null,
+    latencia_ms: num(lat)
+  };
+  try {
+    await fetch(GOOGLE_SHEETS_WEBAPP_URL, {
+      method:'POST', mode:'no-cors', cache:'no-store',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    });
+  } catch(e) { console.warn('enviarLeituraMacro:', e); }
+}
+
+async function salvarMacCfgGoogleSheets(nome, cfg) {
+  if (!GOOGLE_SHEETS_WEBAPP_URL || !nome || !cfg) return;
+  const payload = {
+    action:'save_config', token:GOOGLE_SHEETS_TOKEN, reservatorio:nome,
+    tipo:'Macromedição', categoria:'macromedicao',
+    ip:cfg.ip||'', port:cfg.port||80, intervalo:cfg.intervalo||60,
+    pmin:cfg.pmin, pcrit:cfg.pcrit, modo: cfg.ip?'local':'sheets'
+  };
+  try {
+    await fetch(GOOGLE_SHEETS_WEBAPP_URL, {
+      method:'POST', mode:'no-cors', cache:'no-store',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    });
+    addLog('sheets', 'Config macromedição enviada: ' + nome);
+  } catch(e) { addLog('sheets', 'Falha ao salvar config macro: ' + e.message); }
+}
+
+// Polling de um único ponto (usado quando a aba está aberta)
+let macPollingTimer = null;
+function iniciarPollingMacro(nome) {
+  if (macPollingTimer) clearInterval(macPollingTimer);
+  const cfg = MACROS[nome] || {};
+  const intervalo = (cfg.intervalo || 60) * 1000;
+
+  async function ciclo() {
+    let res = null;
+    if (cfg.ip) {
+      res = await fetchMacroNodeMCU(nome);
+      if (res?.ok) { renderMacGrid(); atualizarTotaisMac(); return; }
+    }
+    res = await fetchMacroGoogleSheets(nome);
+    renderMacGrid(); atualizarTotaisMac();
+  }
+  ciclo();
+  macPollingTimer = setInterval(ciclo, intervalo);
+}
+
+// Atualiza todos os pontos de uma vez (botão "Atualizar todos")
+async function atualizarMacros() {
+  toast('Buscando leituras de macromedição...', 'ok');
+  let count = 0;
+  for (const nome of Object.keys(MACROS)) {
+    const cfg = MACROS[nome];
+    let res = null;
+    if (cfg.ip) res = await fetchMacroNodeMCU(nome);
+    if (!res?.ok) res = await fetchMacroGoogleSheets(nome);
+    if (res?.ok) count++;
+  }
+  renderMacGrid();
+  atualizarTotaisMac();
+  toast(count + ' de ' + Object.keys(MACROS).length + ' pontos atualizados', count>0?'ok':'warn');
+}
+
+function corPressao(p, cfg) {
+  if (p == null) return {c:'#5A7090', chip:'cb', lbl:'— SEM DADOS'};
+  if (p <= cfg.pcrit) return {c:'#F44336', chip:'cr2', lbl:'⛔ CRÍTICO'};
+  if (p <= cfg.pmin)  return {c:'#FF9800', chip:'co',  lbl:'⚠ BAIXA'};
+  return {c:'#4CAF50', chip:'cg', lbl:'✔ NORMAL'};
+}
+
+function renderMacGrid() {
+  const el = document.getElementById('macgrid'); if (!el) return;
+  el.innerHTML = Object.keys(MACROS).map(nome => {
+    const e = macEstado[nome], cfg = MACROS[nome];
+    const c = corPressao(e.pressao, cfg);
+    const ts = e.ultimaLeitura ? (e.ultimaLeitura instanceof Date?e.ultimaLeitura:new Date(e.ultimaLeitura)).toLocaleTimeString('pt-BR') : '';
+    const src = !e.semDados ? `<span style="color:var(--green);font-size:10px">● ${e.ip==='Google Sheets'?'Sheets':e.ip}</span>` : '<span style="color:var(--muted)">sem dados</span>';
+    const nomeE = nome.replace(/'/g,"\\'");
+    return `<div class="ucard" onclick="abrirMacroConfig('${nomeE}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div><div class="uname">🚰 ${nome}</div><div class="umeta">Macromedição — água tratada</div></div>
+        <span class="chip ${c.chip}" style="font-size:10px;flex-shrink:0">${c.lbl}</span>
+      </div>
+      <div class="mgrid" style="margin-bottom:0">
+        <div class="mbox" style="padding:8px">
+          <div class="mval" style="font-size:16px;color:var(--cyan)">${e.vazao!=null?e.vazao.toFixed(1):'—'}</div>
+          <div class="mlbl">Vazão (m³/h)</div>
+        </div>
+        <div class="mbox" style="padding:8px">
+          <div class="mval" style="font-size:16px;color:var(--blue-l)">${e.volumeDia!=null?e.volumeDia.toFixed(1):'—'}</div>
+          <div class="msub">${e.volumeDia!=null?fmtLitros(e.volumeDia):'—'}</div>
+          <div class="mlbl">Hoje (m³ / L)</div>
+        </div>
+        <div class="mbox" style="padding:8px">
+          <div class="mval" style="font-size:16px;color:var(--green)">${e.totalizador!=null?e.totalizador.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—'}</div>
+          <div class="msub">${e.totalizador!=null?fmtLitros(e.totalizador):'—'}</div>
+          <div class="mlbl">Totalizador (m³ / L)</div>
+        </div>
+        <div class="mbox" style="padding:8px">
+          <div class="mval" style="font-size:16px;color:${c.c}">${e.pressao!=null?e.pressao.toFixed(2):'—'}</div>
+          <div class="mlbl">Pressão (bar)</div>
+        </div>
+      </div>
+      <div class="ubot" style="margin-top:8px">
+        <span>${src}</span>
+        <span>${ts}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function atualizarTotaisMac() {
+  const nomes = Object.keys(MACROS);
+  let somaVazao = 0, somaDia = 0, somaTotal = 0, online = 0;
+  let temVazao=false, temDia=false, temTotal=false;
+  nomes.forEach(nome => {
+    const e = macEstado[nome];
+    if (e.online) online++;
+    if (e.vazao != null) { somaVazao += e.vazao; temVazao=true; }
+    if (e.volumeDia != null) { somaDia += e.volumeDia; temDia=true; }
+    if (e.totalizador != null) { somaTotal += e.totalizador; temTotal=true; }
+  });
+  document.getElementById('mac-tot-vazao').textContent  = temVazao ? somaVazao.toFixed(1) : '—';
+  document.getElementById('mac-tot-dia').textContent    = temDia ? somaDia.toFixed(1) + ' m³' : '—';
+  document.getElementById('mac-tot-dia-l').textContent  = temDia ? fmtLitros(somaDia) : '—';
+  document.getElementById('mac-tot-acum').textContent   = temTotal ? somaTotal.toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' m³' : '—';
+  document.getElementById('mac-tot-acum-l').textContent = temTotal ? fmtLitros(somaTotal) : '—';
+  document.getElementById('mac-tot-online').textContent = online + ' / ' + nomes.length;
+}
+
+function abrirMacroConfig(nome) {
+  sp('config');
+  const sel = document.getElementById('mac-cr');
+  if (sel) { sel.value = nome; preencheMacCfg(); }
+  setTimeout(() => sel?.scrollIntoView({behavior:'smooth', block:'center'}), 150);
+}
+
+// Preenche o <select> de pontos de macromedição
+function popularMacSelect() {
+  const sel = document.getElementById('mac-cr'); if (!sel) return;
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">— Selecione —</option>' +
+    Object.keys(MACROS).map(n => `<option ${n===atual?'selected':''}>${n}</option>`).join('');
+}
+
+function preencheMacCfg() {
+  const nome = document.getElementById('mac-cr').value;
+  const pv = document.getElementById('mac-cfg-preview');
+  if (!nome || !MACROS[nome]) { pv.style.display='none'; macAtual=''; return; }
+  macAtual = nome;
+  const cfg = MACROS[nome];
+  document.getElementById('mac-ip').value   = cfg.ip || '';
+  document.getElementById('mac-port').value = cfg.port || 80;
+  document.getElementById('mac-int').value  = cfg.intervalo || 60;
+  document.getElementById('macIntVal').textContent = (cfg.intervalo||60)+'s';
+  document.getElementById('mac-pmin').value  = cfg.pmin != null ? cfg.pmin : 1.0;
+  document.getElementById('mac-pcrit').value = cfg.pcrit != null ? cfg.pcrit : 0.5;
+  const e = macEstado[nome];
+  pv.style.display = 'block';
+  pv.innerHTML = `🚰 <b>${nome}</b> | Vazão + Totalizador + Pressão` +
+    (cfg.ip ? ` | <span style="color:var(--green)">✔ ${cfg.ip}</span>` : ' | <span style="color:var(--muted)">modo Sheets</span>') +
+    (e && !e.semDados ? ` | última leitura: ${e.ultimaLeitura?new Date(e.ultimaLeitura).toLocaleTimeString('pt-BR'):''}` : '');
+  document.getElementById('mac-ipfb').textContent = cfg.ip ? '' : 'Sem IP: usa somente Google Sheets';
+}
+
+async function doPingMac() {
+  const nome = document.getElementById('mac-cr').value;
+  const ip   = document.getElementById('mac-ip').value.trim();
+  const port = document.getElementById('mac-port').value || 80;
+  const el   = document.getElementById('mac-pingRes');
+  el.style.display='block'; el.style.color='var(--cyan)'; el.style.borderColor='var(--bdr)'; el.style.background='rgba(0,188,212,.08)';
+  if (!ip) {
+    el.textContent = 'Sem IP — testando Google Sheets...';
+    const res = await fetchMacroGoogleSheets(nome || Object.keys(MACROS)[0]);
+    if (res?.ok) { el.style.background='rgba(76,175,80,.08)'; el.style.borderColor='var(--green)'; el.style.color='var(--green)'; el.textContent='✅ Google Sheets respondeu em '+res.lat+'ms'; }
+    else         { el.style.background='rgba(244,67,54,.08)'; el.style.borderColor='var(--red)';   el.style.color='var(--red)';   el.textContent='❌ Sheets sem resposta: '+(res?.err||'timeout'); }
+    return;
+  }
+  el.textContent = 'Testando ' + ip + '...';
+  const t0 = Date.now();
+  try {
+    const ctrl = new AbortController();
+    const tid  = setTimeout(()=>ctrl.abort(), 5000);
+    const resp = await fetch('http:'+'//'+ip+':'+port+'/macro?t='+Date.now(), {signal:ctrl.signal,cache:'no-store'});
+    clearTimeout(tid);
+    const lat  = Date.now()-t0;
+    if (resp.ok) {
+      const data = await resp.json();
+      el.style.background='rgba(76,175,80,.08)'; el.style.borderColor='var(--green)'; el.style.color='var(--green)';
+      el.textContent = `✅ Respondeu em ${lat}ms — Vazão: ${data.vazao_m3h ?? '?'} m³/h | Totalizador: ${data.totalizador_m3 ?? '?'} m³ | Pressão: ${data.pressao_bar ?? '?'} bar`;
+    } else throw new Error('HTTP '+resp.status);
+  } catch(err) {
+    el.style.background='rgba(244,67,54,.08)'; el.style.borderColor='var(--red)'; el.style.color='var(--red)';
+    el.textContent = '❌ Sem resposta em '+ip+' — '+err.message+'. Verifique: IP correto, mesma rede, CORS no firmware, endpoint /macro.';
+  }
+}
+
+function adicionarMacro() {
+  const nome = document.getElementById('mac-novo-nome').value.trim();
+  if (!nome) { toast('Digite um nome para o novo ponto', 'err'); return; }
+  if (MACROS[nome]) { toast('Já existe um ponto com esse nome', 'err'); return; }
+  MACROS[nome] = {ip:null, port:80, intervalo:60, pmin:1.0, pcrit:0.5};
+  macEstado[nome] = {vazao:null,totalizador:null,pressao:null,totalInicioDia:null,volumeDia:null,diaRef:null,online:false,modoReal:false,semDados:true,ip:'—',ultimaLeitura:null};
+  popularMacSelect();
+  document.getElementById('mac-cr').value = nome;
+  preencheMacCfg();
+  document.getElementById('mac-novo-nome').value = '';
+  renderMacGrid(); atualizarTotaisMac();
+  addLog('config', 'Novo ponto de macromedição: ' + nome);
+  toast('Ponto "'+nome+'" adicionado!', 'ok');
+}
+
+function removerMacro() {
+  const nome = document.getElementById('mac-cr').value;
+  if (!nome || !MACROS[nome]) { toast('Selecione um ponto para remover', 'err'); return; }
+  delete MACROS[nome];
+  delete macEstado[nome];
+  if (macPollingTimer && macAtual===nome) { clearInterval(macPollingTimer); macPollingTimer=null; }
+  macAtual = '';
+  popularMacSelect();
+  document.getElementById('mac-cfg-preview').style.display='none';
+  renderMacGrid(); atualizarTotaisMac();
+  addLog('config', 'Ponto de macromedição removido: ' + nome);
+  toast('Ponto "'+nome+'" removido', 'ok');
+}
+
+function salvarMacCfg() {
+  const nome = document.getElementById('mac-cr').value;
+  if (!nome || !MACROS[nome]) { toast('Selecione o ponto de macromedição', 'err'); return; }
+  const ip       = document.getElementById('mac-ip').value.trim();
+  const port     = parseInt(document.getElementById('mac-port').value)||80;
+  const intervalo= parseInt(document.getElementById('mac-int').value)||60;
+  const pmin     = parseFloat(document.getElementById('mac-pmin').value)||1.0;
+  const pcrit    = parseFloat(document.getElementById('mac-pcrit').value)||0.5;
+  MACROS[nome] = {ip:ip||null, port, intervalo, pmin, pcrit};
+  macEstado[nome].ip = ip || 'Google Sheets';
+  salvarMacCfgGoogleSheets(nome, MACROS[nome]);
+  addLog('config', `Macromedição ${nome} → ${ip?ip+':'+port:'Google Sheets'} (${intervalo}s)`);
+  preencheMacCfg();
+  renderMacGrid(); atualizarTotaisMac();
+  toast('Configuração salva!', 'ok');
+  iniciarPollingMacro(nome);
+}
+
+// ─────────────────────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────────────────────
+function toast(msg, tp='ok') {
+  const t = document.getElementById('toast');
+  t.innerHTML = ({ok:'✅',err:'❌',warn:'⚠️'})[tp] + ' ' + msg;
+  t.className = 'toast ' + tp + ' show';
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ─────────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────────
+function num(v, def=null) { const n=Number(v); return Number.isFinite(n)?n:def; }
+function fmtUptime(s) {
+  s = Number(s)||0;
+  const h  = String(Math.floor(s/3600)).padStart(2,'0');
+  const m  = String(Math.floor((s%3600)/60)).padStart(2,'0');
+  const ss = String(Math.floor(s%60)).padStart(2,'0');
+  return `${h}:${m}:${ss}`;
+}
+function fmtLitros(m3) {
+  const litros = (m3||0)*1000;
+  if (Math.abs(litros) >= 1000) return (litros/1000).toLocaleString('pt-BR',{maximumFractionDigits:1}) + 'k L';
+  return litros.toLocaleString('pt-BR',{maximumFractionDigits:0}) + ' L';
+}
+
+// ─────────────────────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────────────────────
+function boot() {
+  // Relógio
+  setInterval(() => {
+    const t = new Date().toTimeString().slice(0,8);
+    document.getElementById('clk').textContent = t;
+    document.getElementById('fts').textContent = 'Sync: ' + t;
+  }, 1000);
+
+  cfgSalva = _mem.cfg;
+  renderUgrid();
+  renderAlertas();
+  renderColsTable();
+  atualizarURLDisplay();
+  popularMacSelect();
+  renderMacGrid();
+  atualizarTotaisMac();
+  addLog('sistema', 'Sessão iniciada — SANESC V1 (cálculo por distância do sensor)');
+
+  // Carrega configs da nuvem em background
+  setTimeout(carregarConfigsGoogleSheets, 2000);
+
+  // Marcar step 1 como feito (projeto já existe se chegou aqui)
+  document.getElementById('sn1').classList.add('done');
+  if (GOOGLE_SHEETS_WEBAPP_URL) {
+    document.getElementById('sn2').classList.add('done');
+    document.getElementById('sn3').classList.add('done');
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
